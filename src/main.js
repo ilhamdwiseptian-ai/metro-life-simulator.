@@ -72,11 +72,15 @@ function streetlight(x,z){const g=new THREE.Group();scene.add(g);g.position.set(
 for(let x=-110;x<=110;x+=22){streetlight(x,11);streetlight(x,-11);}
 function car(x,z,color,rot=0){const g=new THREE.Group();scene.add(g);g.position.set(x,.15,z);g.rotation.y=rot;const body=material(color,.42,.25);cube(g,3.4,.75,1.65,0,.75,0,body);cube(g,1.8,.72,1.4,-.15,1.43,0,mats.darkGlass);for(const wx of [-1.1,1.1])for(const wz of [-.9,.9]){const wheel=add(g,new THREE.CylinderGeometry(.36,.36,.2,12),material('#202428'),[wx,.38,wz]);wheel.rotation.z=Math.PI/2;}cube(g,.55,.18,.08,1.75,.85,-.48,material('#f6e5b2'));return g;}
 const cars=[car(-22,.5,'#b84d42'),car(24,-2,'#d1d4d1'),car(-80,-62,'#486c86',Math.PI/2),car(82,62,'#c39a52',-Math.PI/2)];
-function person(color,x,z,scale=1){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);const skin=material('#b97d5d'),shirt=material(color),pants=material('#293744');add(g,new THREE.CapsuleGeometry(.34*scale,.78*scale,4,8),shirt,[0,1.42*scale,0]);add(g,new THREE.SphereGeometry(.29*scale,16,12),skin,[0,2.25*scale,0]);for(const s of [-1,1]){const leg=add(g,new THREE.CapsuleGeometry(.13*scale,.68*scale,3,7),pants,[s*.16*scale,.48*scale,0]);leg.userData.limb=true;leg.rotation.x=.03;const arm=add(g,new THREE.CapsuleGeometry(.105*scale,.62*scale,3,7),shirt,[s*.42*scale,1.48*scale,0]);arm.rotation.z=s*.12;}return g;}
+function person(color,x,z,scale=1){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);const skin=material('#b97d5d'),shirt=material(color),pants=material('#293744');add(g,new THREE.CapsuleGeometry(.34*scale,.78*scale,4,8),shirt,[0,1.42*scale,0]);add(g,new THREE.SphereGeometry(.29*scale,16,12),skin,[0,2.25*scale,0]);for(const s of [-1,1]){const leg=add(g,new THREE.CapsuleGeometry(.13*scale,.68*scale,3,7),pants,[s*.16*scale,.48*scale,0]);leg.userData.limb=true;leg.userData.arm=false;leg.rotation.x=.03;const arm=add(g,new THREE.CapsuleGeometry(.105*scale,.62*scale,3,7),shirt,[s*.42*scale,1.48*scale,0]);arm.userData.limb=true;arm.userData.arm=true;arm.rotation.z=s*.12;}return g;}
 const avatar=person('#315e70',0,5,1);avatar.traverse(o=>{if(o.isMesh)o.castShadow=true;});
 const pedestrians=[person('#a85d48',-7,13,.88),person('#526d4b',13,-12,.9),person('#8b709b',-17,-12,.86),person('#c08a43',36,13,.9)];
 pedestrians.forEach((p,i)=>{p.userData.ai={target:new THREE.Vector3(p.position.x+8,0,p.position.z+5),walking:true,pause:0,speed:1.05+i*.12};});
 const player={x:0,z:5,yaw:0};let move={x:0,z:0},cameraYaw=0,dragging=false,lastX=0,run=false;
+const SAVE_KEY='metro-life-simulator-save-v1';
+function saveGame(){try{const payload={version:1,state,player:{x:player.x,z:player.z,yaw:player.yaw},cameraYaw};localStorage.setItem(SAVE_KEY,JSON.stringify(payload));return true;}catch(error){console.warn('Save unavailable:',error);return false;}}
+function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const data=JSON.parse(raw);if(!data||data.version!==1||!data.state)return;Object.assign(state,data.state);if(data.player){player.x=THREE.MathUtils.clamp(Number(data.player.x)||0,-120,120);player.z=THREE.MathUtils.clamp(Number(data.player.z)||5,-105,105);player.yaw=Number(data.player.yaw)||0;}cameraYaw=Number(data.cameraYaw)||0;}catch(error){console.warn('Save could not be loaded:',error);}}
+loadGame();
 const keys=new Set();addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging&&e.target===renderer.domElement){cameraYaw-=(e.clientX-lastX)*.004;lastX=e.clientX;}});
 const joy=document.querySelector('.joystick');let joyPointer=null;
@@ -113,7 +117,7 @@ else if(a==='home'||a==='business'){if(state.cash<c)return notify('Uang tidak cu
 else if(a==='loan'){state.cash+=Number(v);state.loan+=Number(v)*1.15;notify('Pinjaman cair, tagihan '+fmt(state.loan));}
 else if(a==='repay'){let n=Math.min(state.loan,state.cash,Number(v));state.cash-=n;state.loan-=n;notify('Cicilan dibayar '+fmt(n));}
 else if(a==='invest'){if(state.cash<c)return notify('Uang tidak cukup.');state.cash-=c;let gain=Math.round(c*(.04+Math.random()*.16));state.cash+=c+gain;notify('Hasil investasi simulasi '+fmt(gain));}
-hud();}
+hud();saveGame();}
 function needs(){openPanel('LIFE & NEEDS','Rawat karakter agar tetap produktif.','<div class="service-grid"><button data-a="eat" data-c="18000">🍜 Makan <b>Rp18.000</b></button><button data-a="drink" data-c="5000">🥤 Minum <b>Rp5.000</b></button><button data-a="shower" data-c="8000">🚿 Mandi <b>Rp8.000</b></button><button data-a="sleep">🛏️ Tidur <b>Gratis</b></button></div>');}
 function business(){let list=state.businesses.map(b=>'<div class="owned-row">🏪 '+b.name+' · Level '+b.level+'<small>'+fmt(b.profit)+'/hari</small></div>').join('');openPanel('BUSINESS TYCOON','Bangun usaha dari nol dan kumpulkan pemasukan.','<div class="service-grid"><button data-a="business" data-c="500000" data-v="Coffee Corner">☕ Coffee Corner <b>Rp500.000</b></button><button data-a="business" data-c="850000" data-v="Mini Market">🛒 Mini Market <b>Rp850.000</b></button><button data-a="business" data-c="1200000" data-v="Fashion Store">👗 Fashion Store <b>Rp1.200.000</b></button></div>'+list);}
 function bank(){openPanel('BANKING','Pinjaman simulasi berbunga 15%. Saldo: '+fmt(state.cash),'Pinjaman berjalan: '+fmt(state.loan)+'<div class="service-grid"><button data-a="loan" data-v="1000000">💳 Pinjam Rp1 juta</button><button data-a="loan" data-v="3000000">💳 Pinjam Rp3 juta</button><button data-a="repay" data-v="250000">Bayar Rp250 ribu</button><button data-a="repay" data-v="1000000">Bayar Rp1 juta</button></div>');}
@@ -127,12 +131,17 @@ let previous=performance.now();
 function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
 addEventListener('resize',resize);resize();
 function animate(now){requestAnimationFrame(animate);
-
 const dt=Math.min((now-previous)/1000,.05);previous=now;
 let x=move.x,z=move.z;if(keys.has('w')||keys.has('arrowup'))z-=1;if(keys.has('s')||keys.has('arrowdown'))z+=1;if(keys.has('a')||keys.has('arrowleft'))x-=1;if(keys.has('d')||keys.has('arrowright'))x+=1;
 const dir=new THREE.Vector3(x,0,z);if(dir.length()>1)dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),cameraYaw);
-const speed=run?7:4.1;player.x=THREE.MathUtils.clamp(player.x+dir.x*speed*dt,-120,120);player.z=THREE.MathUtils.clamp(player.z+dir.z*speed*dt,-105,105);
+const speed=run?7:4.1;
+const nextX=THREE.MathUtils.clamp(player.x+dir.x*speed*dt,-120,120);
+const nextZ=THREE.MathUtils.clamp(player.z+dir.z*speed*dt,-105,105);
+function blocked(px,pz){return blocks.some(b=>Math.abs(px-b.x)<b.w/2+.75&&Math.abs(pz-b.z)<b.d/2+.75);}
+if(!blocked(nextX,player.z))player.x=nextX;
+if(!blocked(player.x,nextZ))player.z=nextZ;
 avatar.position.set(player.x,0,player.z);if(dir.lengthSq()>.01){avatar.rotation.y=Math.atan2(dir.x,dir.z);avatar.position.y=Math.abs(Math.sin(now*.012))*0.045;}
+avatar.traverse(o=>{if(o.isMesh&&o.userData.limb){const swing=dir.lengthSq()>.01?Math.sin(now*(run?.014:.010))*.48:0;o.rotation.x=o.userData.arm?-swing:swing;}});
 const desired=new THREE.Vector3(player.x-Math.sin(cameraYaw)*9,5.3,player.z-Math.cos(cameraYaw)*9);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.x,1.25,player.z);
 pedestrians.forEach((p,i)=>{
  const ai=p.userData.ai;
@@ -146,5 +155,16 @@ pedestrians.forEach((p,i)=>{
  p.traverse(o=>{if(o.isMesh&&o.userData.limb)o.rotation.x=ai.walking?Math.sin(now*.009+i)*.55:0;});
 });
 cars.forEach((c,i)=>{c.position.x+=dt*(i%2?2.2:-1.8);if(c.position.x>125)c.position.x=-125;if(c.position.x< -125)c.position.x=125;});
+const t=(state.hour+state.minute/60)/24;
+const daylight=Math.max(.12,Math.sin((t-.25)*Math.PI*2)*.5+.5);
+sun.intensity=0.45+daylight*2.7;
+sun.position.set(-35+Math.cos(t*Math.PI*2)*18,18+daylight*42,28);
+scene.background.setRGB(.10+.56*daylight,.16+.58*daylight,.22+.57*daylight);
+scene.fog.color.copy(scene.background);
 renderer.render(scene,camera);}
 requestAnimationFrame(animate);
+setInterval(saveGame,15000);
+addEventListener('pagehide',saveGame);
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame();});
+saveGame();
+
