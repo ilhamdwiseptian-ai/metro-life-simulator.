@@ -126,3 +126,16 @@ Next tasks:
 3. Add Canvas/HUD, wire joystick and RUN/INTERACT, and validate Android landscape multi-touch.
 4. Port life/economy/inventory/business/banking/property systems with acceptance tests.
 5. Add NavMesh bake and scheduled NPC behaviours; then build the first Android APK.
+
+
+## Progress log — 29 December 2026: cloud Android build workflow
+Status: **GitHub Actions workflow committed; APK not yet built**.
+
+Added:
+- `.github/workflows/unity-android.yml`: manual workflow dispatch and automatic trigger when Unity project files change.
+- `unity/Assets/Editor/MetroAndroidBuild.cs`: generates the greybox demo scene, selects Android, configures landscape orientation and ARM64, and requests an APK build.
+- `unity/CLOUD_BUILD.md`: Android-friendly instructions for starting the workflow and downloading its artifact.
+
+The cloud workflow uses GameCI Unity Builder on a GitHub-hosted runner. It requires a valid Unity license secret configured in GitHub Actions settings. The repository does **not** contain a license, account password, or API key. Current Unity licensing/GameCI setup instructions must be followed; do not paste credentials into source code or chat.
+
+Build is not verified yet. The first run may fail until the license secret is configured, and Unity version/package compatibility must be validated by the runner. A successful artifact would still be a greybox test APK, not a finished game. Existing Three.js web app remains untouched.
