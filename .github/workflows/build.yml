@@ -1,9 +1,10 @@
 name: Build Metro Life
 on:
   push:
-    branches: [main, feature/phase1-world-redesign]
+    branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,6 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
       - run: npm install
       - run: npm run build
