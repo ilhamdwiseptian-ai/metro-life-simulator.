@@ -79,10 +79,6 @@ function notify(t){toast.textContent=t;toast.classList.add('show');clearTimeout(
 document.querySelector('#menuBtn').onclick=()=>document.querySelector('#menu').classList.remove('hidden');document.querySelector('#closeMenu').onclick=()=>document.querySelector('#menu').classList.add('hidden');
 document.querySelectorAll('.menu-grid button').forEach(b=>b.onclick=()=>notify(b.textContent+' will be unlocked in a future update'));
 document.querySelector('#interactBtn').onclick=()=>notify('Explore the city to find places to interact with.');
-let previous=performance.now();
-function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
-addEventListener('resize',resize);resize();
-function animate(now){requestAnimationFrame(animate);\n
 const state={cash:2500000,hunger:82,energy:94,hygiene:76,day:1,hour:8,minute:30,inventory:[],owned:[],businesses:[],loan:0};
 const fmt=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
 const panel=document.createElement('div');panel.id='gamePanel';panel.className='game-panel hidden';panel.innerHTML='<div class="panel-card"><button class="panel-close" id="panelClose">×</button><div class="panel-kicker">METRO LIFE SERVICES</div><h2 id="panelTitle">CITY</h2><p id="panelDesc"></p><div id="panelBody"></div></div>';document.querySelector('#game').appendChild(panel);
@@ -106,6 +102,11 @@ function property(){openPanel('PROPERTY','Koleksi properti milikmu.','<div class
 document.querySelectorAll('.menu-grid button').forEach(b=>b.onclick=()=>{document.querySelector('#menu').classList.add('hidden');let map={CHARACTER:needs,INVENTORY:()=>openPanel('INVENTORY','Barang yang kamu miliki.',state.inventory.map(x=>'<p>👕 '+x+'</p>').join('')||'<p>Masih kosong.</p>'),BUSINESS:business,BANKING:bank,INVESTMENT:invest,PROPERTY:property};(map[b.textContent]||needs)();});
 document.querySelector('#interactBtn').onclick=()=>openPanel('CITY SERVICES','Pilih aktivitas di kota.','<div class="service-grid"><button data-a="work" data-v="125000">💼 Kerja harian <b>+Rp125.000</b></button><button data-a="eat" data-c="18000">🍜 Makan <b>Rp18.000</b></button><button data-a="clothes" data-c="175000" data-v="Urban outfit">👕 Pakaian <b>Rp175.000</b></button><button data-a="home" data-c="8500000" data-v="Studio apartment">🏠 Apartemen <b>Rp8,5 juta</b></button></div>');
 setInterval(()=>{state.minute+=5;if(state.minute>=60){state.minute=0;state.hour++;}if(state.hour>=24){state.hour=0;state.day++;state.hunger=Math.max(0,state.hunger-8);state.energy=Math.max(0,state.energy-7);state.hygiene=Math.max(0,state.hygiene-6);state.businesses.forEach(b=>state.cash+=b.profit);hud();}const d=document.querySelector('.day b'),l=document.querySelector('.day small');if(d)d.textContent='DAY '+String(state.day).padStart(2,'0');if(l)l.textContent=String(state.hour).padStart(2,'0')+':'+String(state.minute).padStart(2,'0')+' · CITY TIME';},5000);hud();
+
+let previous=performance.now();
+function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
+addEventListener('resize',resize);resize();
+function animate(now){requestAnimationFrame(animate);\n
 const dt=Math.min((now-previous)/1000,.05);previous=now;
 let x=move.x,z=move.z;if(keys.has('w')||keys.has('arrowup'))z-=1;if(keys.has('s')||keys.has('arrowdown'))z+=1;if(keys.has('a')||keys.has('arrowleft'))x-=1;if(keys.has('d')||keys.has('arrowright'))x+=1;
 const dir=new THREE.Vector3(x,0,z);if(dir.length()>1)dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),cameraYaw);
