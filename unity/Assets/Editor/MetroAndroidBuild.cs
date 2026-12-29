@@ -24,7 +24,7 @@ namespace MetroLife.Editor
             PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.metrolife.simulator");
             PlayerSettings.productName = "Metro Life Simulator";
             PlayerSettings.companyName = "Metro Life Studio";
-            PlayerSettings.Android.minSdkVersion = Android最低Sdk();
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
 
             var options = new BuildPlayerOptions
@@ -39,11 +39,6 @@ namespace MetroLife.Editor
             if (report.summary.result != BuildResult.Succeeded)
                 throw new System.Exception("Android build failed: " + report.summary.result + " — " + report.summary.totalErrors + " errors");
             Debug.Log("APK generated at " + Path.GetFullPath(output));
-        }
-
-        private static AndroidSdkVersions Android最低Sdk()
-        {
-            return AndroidSdkVersions.AndroidApiLevel23;
         }
     }
 }
