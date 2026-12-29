@@ -14,13 +14,24 @@ const host=document.querySelector('#scene');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#a9cbd5');scene.fog=new THREE.Fog('#a9cbd5',75,190);
 const camera=new THREE.PerspectiveCamera(54,1,.1,320);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.setClearColor('#9dbfc9');host.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.setClearColor('#9dbfc9');host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe7f5ff,0x66735b,2.1));
-const sun=new THREE.DirectionalLight(0xffe2b7,3.1);sun.position.set(-35,55,28);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe2b7,3.1);sun.position.set(-35,55,28);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
 const material=(color,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const mats={road:material('#353d43'),sidewalk:material('#c3c2b7'),line:material('#e8d5a0'),glass:material('#6e9eaa',.22,.25),darkGlass:material('#253d48',.28,.3),concrete:material('#aaa99e'),trunk:material('#70513c'),leaf:material('#477b55')};
+// Procedural surface detail for a richer city without downloading large assets.
+function noiseTexture(base, fleck, size=256, density=1800){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ const ctx=canvas.getContext('2d');ctx.fillStyle=base;ctx.fillRect(0,0,size,size);
+ for(let i=0;i<density;i++){ctx.globalAlpha=Math.random()*.16;ctx.fillStyle=fleck;const s=Math.random()*2+0.5;ctx.fillRect(Math.random()*size,Math.random()*size,s,s);}
+ ctx.globalAlpha=1;const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;return tex;
+}
+const asphalt=noiseTexture('#343a3e','#aeb4b5');asphalt.repeat.set(18,2);
+const grass=noiseTexture('#71886b','#c0c99a');grass.repeat.set(24,24);
+mats.road.map=asphalt;mats.road.roughness=1;mats.sidewalk.map=noiseTexture('#b9b7ac','#f1eee0');mats.sidewalk.map.repeat.set(8,2);
+
 const add=(parent,geo,mat,pos,cast=true)=>{const o=new THREE.Mesh(geo,mat);o.position.set(...pos);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o;};
-const ground=add(scene,new THREE.PlaneGeometry(300,300),material('#82977b'),[0,-.12,0],false);ground.rotation.x=-Math.PI/2;
+const groundMat=material('#82977b');groundMat.map=grass;const ground=add(scene,new THREE.PlaneGeometry(300,300),groundMat,[0,-.12,0],false);ground.rotation.x=-Math.PI/2;
 function cube(parent,w,h,d,x,y,z,mat){return add(parent,new THREE.BoxGeometry(w,h,d),mat,[x,y,z]);}
 function road(x,z,w,d){cube(scene,w,.12,d,x,0,z,mats.road);}
 road(0,0,260,15);road(0,-62,260,13);road(0,62,260,13);road(-66,0,13,150);road(66,0,13,150);
@@ -76,7 +87,7 @@ function setJoy(e){
  const max=Math.max(12,Math.min(r.width,r.height)/2-knob.offsetWidth/2-5);
  let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
  const len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}
- move.x=THREE.MathUtils.clamp(dx/max,-1,1);move.z=THREE.MathUtils.clamp(dy/max,-1,1);
+ move.x=THREE.MathUtils.clamp(dx/max,-1,1);move.z=THREE.MathUtils.clamp(-dy/max,-1,1);
  if(Math.hypot(move.x,move.z)<.12)move={x:0,z:0};
  knob.style.transform=`translate(${dx}px,${dy}px)`;
 }
