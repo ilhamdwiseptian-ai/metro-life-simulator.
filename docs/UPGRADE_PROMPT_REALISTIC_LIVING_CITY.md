@@ -34,3 +34,10 @@ NPC tidak boleh hanya berdiri atau bergerak acak. Buat sistem AI berbasis state/
 
 ## Aturan pengerjaan
 Kerjakan bertahap dan commit perubahan yang jelas. Jangan mengklaim fitur selesai bila baru berupa placeholder. Catat file yang berubah, commit SHA, hasil build, batasan aset, dan pekerjaan tersisa. Jika aset eksternal dibutuhkan, jelaskan sumber dan lisensinya. Prioritaskan hasil yang benar-benar dapat dimainkan daripada sekadar screenshot bagus.
+
+
+## Catatan implementasi 29 Desember 2026
+- Joystick: sumbu vertikal dibalik agar mendorong knob ke atas membuat karakter berjalan maju sesuai arah kamera; kiri/kanan tetap konsisten.
+- Grafis: ditambahkan tekstur prosedural berulang pada aspal, trotoar, dan rumput; bayangan directional light disetel ulang untuk menekan artefak.
+- Batasan: ini peningkatan visual prosedural, belum setara grafis realistis penuh dan belum memakai paket model GLB/PBR eksternal. Tahap berikutnya tetap perlu model karakter/kendaraan/gedung detail, animasi skeletal, siklus waktu, dan rutinitas NPC yang lebih lengkap.
+- Commit kode: 95cd22b43cd5ed73e78ef85bde13dcc22e256e72.
