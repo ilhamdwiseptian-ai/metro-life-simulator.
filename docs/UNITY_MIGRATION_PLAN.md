@@ -96,3 +96,33 @@ Tanggal keputusan: 29 Desember 2026
 
 ## Prompt kerja untuk implementasi AI/developer
 Kembangkan Metro Life Simulator menjadi game Android landscape menggunakan Unity 3D + URP dengan target grafis Balanced dan dunia Open World. Prototype Three.js yang ada adalah sumber referensi perilaku dan fitur, bukan untuk dihapus. Pertahankan semua fitur lama: third-person movement, camera, needs, work, money, inventory/clothes, property, business income, banking, loans/repayment, investment, world clock, city props, vehicles, pedestrians, menus, HUD dan kontrol. Sebelum coding, audit seluruh repository dan buat mapping fitur prototype ke modul Unity serta acceptance tests. Bangun proyek Unity terpisah; jangan merusak deployment web yang berjalan. Implementasikan bertahap: foundation/input/camera, systems ekonomi-kehidupan, open-world streaming, URP PBR balanced art, NPC routines, save/load migration, lalu Android profiling. Gunakan aset original atau berlisensi jelas dan dokumentasikan lisensi. Optimalkan untuk HP kelas menengah dengan LOD, pooling, instancing, texture compression, culling dan adaptive quality. Jangan membuat placeholder lalu mengklaim selesai. Setiap tahap harus build, diuji pada Android fisik, dicatat commit/file/status/bug, dan seluruh fitur lama harus lulus checklist sebelum rilis.
+
+
+## Progress log — 29 December 2026: Unity foundation scaffold
+Status: **scaffold committed; not yet opened or compiled in Unity Editor**.
+
+Created under `unity/` without modifying the existing Three.js app:
+- Unity project skeleton and package manifest.
+- Third-person camera-relative player controller.
+- Follow camera.
+- Touch joystick component with explicit forward-positive Y convention and one-finger capture.
+- Life/economy state model with schema version field.
+- Local JSON save/load with backup file.
+- NPC NavMesh destination routine foundation.
+- Editor menu command `Metro Life > Create Demo Scene` for a greybox scene.
+
+First scaffold commit: `c21d9ff0378aafc4edc1ce4dfe699a1e03a37e67`.
+
+Validation limitations:
+- Unity Editor is not available in this environment, so compilation, scene generation, Android build, and physical-device testing have not been performed.
+- ProjectVersion is a starter Unity 6.0 LTS baseline; open with a compatible installed Unity 6 LTS editor and update to the current supported patch through Unity Hub if needed.
+- The joystick component is a code foundation and still needs a Canvas, visible stick graphics, and scene wiring.
+- NPC routine requires a baked NavMesh and destination transforms before it can move in a scene.
+- Demo scene is greybox only; no final 3D assets or complete legacy feature port yet.
+
+Next tasks:
+1. Open `unity/` in Unity Hub and resolve any editor/package version prompts.
+2. Run `Metro Life > Create Demo Scene`, verify scripts compile and test player movement.
+3. Add Canvas/HUD, wire joystick and RUN/INTERACT, and validate Android landscape multi-touch.
+4. Port life/economy/inventory/business/banking/property systems with acceptance tests.
+5. Add NavMesh bake and scheduled NPC behaviours; then build the first Android APK.
