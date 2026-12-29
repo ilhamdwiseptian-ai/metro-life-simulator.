@@ -106,7 +106,8 @@ setInterval(()=>{state.minute+=5;if(state.minute>=60){state.minute=0;state.hour+
 let previous=performance.now();
 function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
 addEventListener('resize',resize);resize();
-function animate(now){requestAnimationFrame(animate);\n
+function animate(now){requestAnimationFrame(animate);
+
 const dt=Math.min((now-previous)/1000,.05);previous=now;
 let x=move.x,z=move.z;if(keys.has('w')||keys.has('arrowup'))z-=1;if(keys.has('s')||keys.has('arrowdown'))z+=1;if(keys.has('a')||keys.has('arrowleft'))x-=1;if(keys.has('d')||keys.has('arrowright'))x+=1;
 const dir=new THREE.Vector3(x,0,z);if(dir.length()>1)dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),cameraYaw);
