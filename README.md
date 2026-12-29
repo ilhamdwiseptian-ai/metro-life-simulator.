@@ -32,3 +32,7 @@ The current scene is a playable greybox foundation, not the final art quality.
 
 ## Upgrade direction (29 Dec 2026)
 The approved next-generation target is **Unity 3D + URP**, **Balanced** graphics for mid-range Android devices, and an **open-world** city. The existing Three.js/Vite prototype must remain intact as a reference and web fallback while Unity is developed separately. See [Unity migration plan](docs/UNITY_MIGRATION_PLAN.md) for the feature-preservation checklist, architecture, phases, and master implementation prompt.
+
+
+## Android-only development path (30 Dec 2026)
+Because the current development device is Android-only, the web prototype is being upgraded directly through GitHub while preserving the separate Unity scaffold. Recent changes include browser save/load, basic building collision, time-of-day lighting, and improved player limb animation. See [Web upgrade log](docs/WEB_UPGRADE_LOG.md) for exact scope and limitations.
