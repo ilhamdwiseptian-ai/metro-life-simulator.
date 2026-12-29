@@ -14,7 +14,7 @@ const host=document.querySelector('#scene');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#a9cbd5');scene.fog=new THREE.Fog('#a9cbd5',75,190);
 const camera=new THREE.PerspectiveCamera(54,1,.1,320);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.setClearColor('#9dbfc9');host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe7f5ff,0x66735b,2.1));
 const sun=new THREE.DirectionalLight(0xffe2b7,3.1);sun.position.set(-35,55,28);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
 const material=(color,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
@@ -64,14 +64,23 @@ const cars=[car(-22,.5,'#b84d42'),car(24,-2,'#d1d4d1'),car(-80,-62,'#486c86',Mat
 function person(color,x,z,scale=1){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);const skin=material('#b97d5d'),shirt=material(color),pants=material('#293744');add(g,new THREE.CapsuleGeometry(.34*scale,.78*scale,4,8),shirt,[0,1.42*scale,0]);add(g,new THREE.SphereGeometry(.29*scale,16,12),skin,[0,2.25*scale,0]);for(const s of [-1,1]){const leg=add(g,new THREE.CapsuleGeometry(.13*scale,.68*scale,3,7),pants,[s*.16*scale,.48*scale,0]);leg.userData.limb=true;leg.rotation.x=.03;const arm=add(g,new THREE.CapsuleGeometry(.105*scale,.62*scale,3,7),shirt,[s*.42*scale,1.48*scale,0]);arm.rotation.z=s*.12;}return g;}
 const avatar=person('#315e70',0,5,1);avatar.traverse(o=>{if(o.isMesh)o.castShadow=true;});
 const pedestrians=[person('#a85d48',-7,13,.88),person('#526d4b',13,-12,.9),person('#8b709b',-17,-12,.86),person('#c08a43',36,13,.9)];
+pedestrians.forEach((p,i)=>{p.userData.ai={target:new THREE.Vector3(p.position.x+8,0,p.position.z+5),walking:true,pause:0,speed:1.05+i*.12};});
 const player={x:0,z:5,yaw:0};let move={x:0,z:0},cameraYaw=0,dragging=false,lastX=0,run=false;
 const keys=new Set();addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging&&e.target===renderer.domElement){cameraYaw-=(e.clientX-lastX)*.004;lastX=e.clientX;}});
 const joy=document.querySelector('.joystick');let joyPointer=null;
 joy.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);setJoy(e);});
 joy.addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)setJoy(e);});
-function setJoy(e){const r=joy.getBoundingClientRect();move.x=THREE.MathUtils.clamp((e.clientX-r.left-r.width/2)/34,-1,1);move.z=THREE.MathUtils.clamp((e.clientY-r.top-r.height/2)/34,-1,1);joy.querySelector('span').style.transform=`translate(${move.x*24}px,${move.z*24}px)`;}
-function resetJoy(){joyPointer=null;move={x:0,z:0};joy.querySelector('span').style.transform='';}
+function setJoy(e){
+ const r=joy.getBoundingClientRect(),knob=joy.querySelector('span');
+ const max=Math.max(12,Math.min(r.width,r.height)/2-knob.offsetWidth/2-5);
+ let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+ const len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}
+ move.x=THREE.MathUtils.clamp(dx/max,-1,1);move.z=THREE.MathUtils.clamp(dy/max,-1,1);
+ if(Math.hypot(move.x,move.z)<.12)move={x:0,z:0};
+ knob.style.transform=`translate(${dx}px,${dy}px)`;
+}
+function resetJoy(){joyPointer=null;move={x:0,z:0};joy.querySelector('span').style.transform='translate(0px,0px)';}
 joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
 document.querySelector('#runBtn').onpointerdown=()=>run=true;document.querySelector('#runBtn').onpointerup=()=>run=false;document.querySelector('#runBtn').onpointerleave=()=>run=false;
 const toast=document.querySelector('#toast');let toastTimer;
@@ -114,7 +123,17 @@ const dir=new THREE.Vector3(x,0,z);if(dir.length()>1)dir.normalize();dir.applyAx
 const speed=run?7:4.1;player.x=THREE.MathUtils.clamp(player.x+dir.x*speed*dt,-120,120);player.z=THREE.MathUtils.clamp(player.z+dir.z*speed*dt,-105,105);
 avatar.position.set(player.x,0,player.z);if(dir.lengthSq()>.01){avatar.rotation.y=Math.atan2(dir.x,dir.z);avatar.position.y=Math.abs(Math.sin(now*.012))*0.045;}
 const desired=new THREE.Vector3(player.x-Math.sin(cameraYaw)*9,5.3,player.z-Math.cos(cameraYaw)*9);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.x,1.25,player.z);
-pedestrians.forEach((p,i)=>{p.position.x+=Math.sin(now*.00025+i)*dt*.45;p.position.z+=Math.cos(now*.0002+i)*dt*.35;});
+pedestrians.forEach((p,i)=>{
+ const ai=p.userData.ai;
+ ai.pause-=dt;
+ if(ai.pause<=0){
+  if(!ai.walking){ai.target.set(THREE.MathUtils.clamp(p.position.x+Math.sin(now*.0003+i*2)*12,-48,48),0,THREE.MathUtils.clamp(p.position.z+Math.cos(now*.00025+i)*12,-38,38));ai.walking=true;}
+  const dx=ai.target.x-p.position.x,dz=ai.target.z-p.position.z,dist=Math.hypot(dx,dz);
+  if(dist<.45){ai.walking=false;ai.pause=1.5+((i*7)%4);p.userData.activity=['checking phone','looking around','chatting','resting'][i%4];}
+  else{const step=Math.min(dist,ai.speed*dt);p.position.x+=dx/dist*step;p.position.z+=dz/dist*step;p.rotation.y=Math.atan2(dx,dz);}
+ }
+ p.traverse(o=>{if(o.isMesh&&o.userData.limb)o.rotation.x=ai.walking?Math.sin(now*.009+i)*.55:0;});
+});
 cars.forEach((c,i)=>{c.position.x+=dt*(i%2?2.2:-1.8);if(c.position.x>125)c.position.x=-125;if(c.position.x< -125)c.position.x=125;});
 renderer.render(scene,camera);}
 requestAnimationFrame(animate);
