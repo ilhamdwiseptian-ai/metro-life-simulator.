@@ -15,7 +15,7 @@ app.innerHTML=`<div id="game">
 <div class="needs"><div><span>HUNGER</span><i><em style="width:82%"></em></i></div><div><span>ENERGY</span><i><em style="width:94%"></em></i></div><div><span>HYGIENE</span><i><em style="width:76%"></em></i></div></div>
 <div class="controls"><div class="joystick" aria-label="Movement joystick"><span></span></div><div class="actions"><button id="runBtn">RUN</button><button id="interactBtn">INTERACT</button></div></div>
 <div class="toast" id="toast">Welcome to Metro Life</div><div class="menu hidden" id="menu"><div class="menu-card"><button id="closeMenu" class="close">✕</button><p class="eyebrow">PLAYER PHONE</p><h2>YOUR LIFE</h2><p>Build your future, one day at a time.</p><small class="asset-credit">3D human characters: Vinish.dev · CC BY 4.0</small><div class="menu-grid"><button>CHARACTER</button><button>INVENTORY</button><button>BUSINESS</button><button>BANKING</button><button>INVESTMENT</button><button>PROPERTY</button></div></div></div>
-<div class="visual-panel hidden" id="visualPanel"><div class="visual-card"><button id="visualClose" class="visual-close">✕</button><p class="eyebrow">WORLD SETTINGS</p><h2>GRAPHICS & WEATHER</h2><label>GRAPHICS QUALITY<select id="qualitySelect"><option value="auto">AUTO</option><option value="low">LOW</option><option value="medium">MEDIUM</option><option value="high">HIGH</option><option value="ultra">ULTRA</option></select></label><label>WEATHER<select id="weatherSelect"><option value="clear">CLEAR</option><option value="cloudy">CLOUDY</option><option value="fog">FOG</option><option value="rain">RAIN</option><option value="storm">STORM</option></select></label><p class="visual-note">Settings affect rendering and atmosphere. Gameplay and save data remain unchanged.</p></div></div><div class="rotate">PLEASE ROTATE YOUR DEVICE<br><small>METRO LIFE IS DESIGNED FOR LANDSCAPE</small></div></div>`;
+<div class="visual-panel hidden" id="visualPanel"><div class="visual-card"><button id="visualClose" class="visual-close">✕</button><p class="eyebrow">WORLD SETTINGS</p><h2>GRAPHICS & WEATHER</h2><label>GRAPHICS QUALITY<select id="qualitySelect"><option value="auto">AUTO</option><option value="low">LOW</option><option value="medium">MEDIUM</option><option value="high">HIGH</option><option value="ultra">ULTRA</option></select></label><label>WEATHER<select id="weatherSelect"><option value="clear">CLEAR</option><option value="cloudy">CLOUDY</option><option value="fog">FOG</option><option value="rain">RAIN</option><option value="storm">STORM</option></select></label><label class="joystick-size-label">JOYSTICK SIZE <output id="joystickSizeValue">120%</output><input id="joystickSize" type="range" min="90" max="160" step="5" value="120"></label><p class="visual-note">Settings affect rendering and atmosphere. Gameplay and save data remain unchanged.</p></div></div><div class="rotate">PLEASE ROTATE YOUR DEVICE<br><small>METRO LIFE IS DESIGNED FOR LANDSCAPE</small></div></div>`;
 
 const host=document.querySelector('#scene');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#b7cbd0');scene.fog=new THREE.Fog('#b7cbd0',82,205);
@@ -39,6 +39,10 @@ const visualPanel=document.querySelector('#visualPanel');
 document.querySelector('#visualBtn').onclick=(event)=>{event.stopPropagation();visualPanel.classList.remove('hidden');};
 document.querySelector('#visualClose').onclick=()=>visualPanel.classList.add('hidden');
 const qualitySelect=document.querySelector('#qualitySelect'),weatherSelect=document.querySelector('#weatherSelect');
+const joystickSizeInput=document.querySelector('#joystickSize'),joystickSizeValue=document.querySelector('#joystickSizeValue');
+function applyJoystickSize(value){const size=THREE.MathUtils.clamp(Number(value)||120,90,160);document.documentElement.style.setProperty('--joystick-size',`${size}%`);joystickSizeInput.value=String(size);joystickSizeValue.value=`${size}%`;localStorage.setItem('metro-joystick-size',String(size));}
+applyJoystickSize(localStorage.getItem('metro-joystick-size')||120);
+joystickSizeInput.addEventListener('input',()=>applyJoystickSize(joystickSizeInput.value));
 qualitySelect.value=graphicsQuality;
 function applyGraphicsQuality(value){
  graphicsQuality=value;
@@ -82,9 +86,9 @@ for(const roadZ of [-62,0,62])for(let i=0;i<7;i++)cube(scene,1.2,.035,5.8,-5+i*1
 for(const sideZ of [-12,12,-73,73])for(let x=-120;x<120;x+=4.5)cube(scene,4,.025,.035,x,.205,sideZ,material('#a9a79c'));
 const buildingLoader=new GLTFLoader();
 const buildingAssetUrls=[
- 'https://screenrove.com/assets/files/kenney-city-kit-commercial/building-h-city-kit-commercial-kenney.glb',
- 'https://screenrove.com/assets/files/kenney-city-kit-commercial/building-f-city-kit-commercial-kenney.glb',
- 'https://screenrove.com/assets/files/kenney-city-kit-commercial/building-a-city-kit-commercial-kenney.glb'
+ '/models/city/building-h-city-kit-commercial-kenney.glb',
+ '/models/city/building-f-city-kit-commercial-kenney.glb',
+ '/models/city/building-a-city-kit-commercial-kenney.glb'
 ];
 const buildingAssetPromises=buildingAssetUrls.map(url=>new Promise(resolve=>{
  buildingLoader.load(url,gltf=>resolve(gltf.scene),undefined,error=>{console.warn('Building GLB unavailable:',url,error);resolve(null);});

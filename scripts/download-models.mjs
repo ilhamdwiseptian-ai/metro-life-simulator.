@@ -6,6 +6,9 @@ import { dirname, join } from 'node:path';
 const root = 'public/models';
 const assets = [
   ['player/casual-man.glb', 'https://models.vinish.dev/people/casual-man.glb'],
+  ['city/building-h-city-kit-commercial-kenney.glb', 'https://screenrove.com/assets/files/kenney-city-kit-commercial/building-h-city-kit-commercial-kenney.glb'],
+  ['city/building-f-city-kit-commercial-kenney.glb', 'https://screenrove.com/assets/files/kenney-city-kit-commercial/building-f-city-kit-commercial-kenney.glb'],
+  ['city/building-a-city-kit-commercial-kenney.glb', 'https://screenrove.com/assets/files/kenney-city-kit-commercial/building-a-city-kit-commercial-kenney.glb'],
   ['casual-people/man-in-hoodie.glb', 'https://models.vinish.dev/casual-people/man-in-hoodie.glb'],
   ['casual-people/woman-in-summer-dress.glb', 'https://models.vinish.dev/casual-people/woman-in-summer-dress.glb'],
   ['casual-people/man-in-shorts-and-cap.glb', 'https://models.vinish.dev/casual-people/man-in-shorts-and-cap.glb'],
