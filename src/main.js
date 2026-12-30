@@ -274,31 +274,95 @@ pedestrians.forEach((p,i)=>{p.userData.ai={target:new THREE.Vector3(p.position.x
 
 const characterAnimationStates=[];
 const characterAnimationByTarget=new WeakMap();
-const characterAssetUrls=[
- 'https://models.vinish.dev/people/casual-man.glb',
- 'https://models.vinish.dev/people/casual-woman.glb',
- 'https://models.vinish.dev/people/business-man.glb',
- 'https://models.vinish.dev/people/business-woman.glb'
+// Stage 3: unique textured, rigged city residents (CC BY 4.0, vinish.dev).
+// The 24 NPCs use distinct casual/business outfits; the player uses a separate higher-detail model.
+const npcCharacterUrls=[
+ 'https://vinish-models.pages.dev/casual-people/man-in-hoodie.glb',
+ 'https://vinish-models.pages.dev/casual-people/woman-in-summer-dress.glb',
+ 'https://vinish-models.pages.dev/casual-people/man-in-shorts-and-cap.glb',
+ 'https://vinish-models.pages.dev/casual-people/woman-in-denim-jacket.glb',
+ 'https://vinish-models.pages.dev/casual-people/man-in-flannel-shirt.glb',
+ 'https://vinish-models.pages.dev/casual-people/woman-in-oversized-sweater.glb',
+ 'https://vinish-models.pages.dev/casual-people/older-man-in-cardigan.glb',
+ 'https://vinish-models.pages.dev/casual-people/woman-in-puffer-jacket.glb',
+ 'https://vinish-models.pages.dev/casual-people/man-with-backpack.glb',
+ 'https://vinish-models.pages.dev/casual-people/woman-in-dungarees.glb',
+ 'https://vinish-models.pages.dev/casual-people/man-in-polo-shirt.glb',
+ 'https://vinish-models.pages.dev/casual-people/woman-in-tracksuit.glb',
+ 'https://vinish-models.pages.dev/business-people/businessman-with-briefcase.glb',
+ 'https://vinish-models.pages.dev/business-people/businesswoman-with-tablet.glb',
+ 'https://vinish-models.pages.dev/business-people/man-walking-with-phone.glb',
+ 'https://vinish-models.pages.dev/business-people/woman-with-coffee.glb',
+ 'https://vinish-models.pages.dev/business-people/male-presenter.glb',
+ 'https://vinish-models.pages.dev/business-people/female-presenter.glb',
+ 'https://vinish-models.pages.dev/business-people/man-in-three-piece-suit.glb',
+ 'https://vinish-models.pages.dev/business-people/woman-with-clipboard.glb',
+ 'https://vinish-models.pages.dev/business-people/senior-executive.glb',
+ 'https://vinish-models.pages.dev/business-people/man-in-blazer-and-chinos.glb',
+ 'https://vinish-models.pages.dev/business-people/woman-with-handbag.glb',
+ 'https://vinish-models.pages.dev/business-people/man-carrying-laptop.glb'
 ];
+const playerCharacterUrl='https://vinish-models.pages.dev/casual-people/man-in-hoodie.glb';
+function attachAnimatedCharacter(target,gltf){
+ const model=cloneSkinned(gltf.scene);
+ model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model);
+ const size=bounds.getSize(new THREE.Vector3());
+ const center=bounds.getCenter(new THREE.Vector3());
+ const height=Math.max(size.y,.01);
+ const scale=(target===avatar?1.82:1.76)/height;
+ model.scale.setScalar(scale);
+ model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ model.traverse(o=>{
+  if(o.isMesh){
+   o.castShadow=true;o.receiveShadow=true;
+   if(o.material){
+    const materials=Array.isArray(o.material)?o.material:[o.material];
+    materials.forEach(m=>{m.needsUpdate=true;if('roughness' in m)m.roughness=Math.max(.42,m.roughness??.7);});
+   }
+  }
+ });
+ // Keep the old procedural body hidden as a safe fallback if an asset fails.
+ target.children.forEach(child=>{if(child!==model)child.visible=false;});
+ target.add(model);
+ const mixer=new THREE.AnimationMixer(model);
+ const actions={};
+ (gltf.animations||[]).forEach(clip=>{
+  const name=clip.name.toLowerCase();
+  const key=name.includes('idle')?'idle':name.includes('walk')?'walk':name.includes('run')?'run':null;
+  if(key&&!actions[key])actions[key]=mixer.clipAction(clip);
+ });
+ const fallback=Object.keys(actions)[0];
+ let active=null;
+ function set(mode){
+  const key=actions[mode]?mode:(actions.idle?'idle':fallback);
+  const next=actions[key];if(!next)return;
+  if(active!==next){next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.22).play();if(active)active.fadeOut(.22);active=next;}
+ }
+ set('idle');
+ const controller={mixer,set,model};
+ characterAnimationStates.push(controller);
+ characterAnimationByTarget.set(target,controller);
+ return controller;
+}
+async function loadCharacterForTarget(loader,target,url){
+ try{
+  const gltf=await loader.loadAsync(url);
+  return attachAnimatedCharacter(target,gltf);
+ }catch(error){
+  console.warn('Character model unavailable; procedural fallback kept:',url,error);
+  return null;
+ }
+}
 async function loadAnimatedCharacterPack(){
  const loader=new GLTFLoader();
- const targets=[avatar,...pedestrians];
- try{
-  const loaded=await Promise.all(characterAssetUrls.map(async(url)=>{
-   try{return await loader.loadAsync(url);}catch(error){console.warn('Human character unavailable:',url,error);return null;}
-  }));
-  const usable=loaded.filter(gltf=>gltf&&gltf.scene);
-  if(!usable.length)throw new Error('Tidak ada model manusia GLB yang berhasil dimuat.');
-  targets.forEach((target,index)=>{
-   const gltf=usable[index%usable.length];
-   target.userData.animatedCharacter=attachAnimatedCharacter(target,gltf.scene,gltf.animations||[]);
-  });
-  console.info('Real human GLB characters loaded:',usable.length);
-  notify('Model manusia 3D dan animasi natural berhasil dimuat.');
- }catch(error){
-  console.warn('Human character pack unavailable:',error);
-  notify('Model manusia belum termuat; karakter cadangan tetap aktif.');
- }
+ // Load the main character first so the player gets the detailed model without waiting for the crowd.
+ const playerModel=await loadCharacterForTarget(loader,avatar,playerCharacterUrl);
+ const jobs=pedestrians.map((target,index)=>loadCharacterForTarget(loader,target,npcCharacterUrls[index%npcCharacterUrls.length]));
+ const results=await Promise.all(jobs);
+ const loaded=results.filter(Boolean).length;
+ console.info('Distinct textured NPC models loaded:',loaded,'/ ',pedestrians.length);
+ notify(playerModel?'Karakter utama HD aktif · '+loaded+' NPC unik dimuat.':'NPC 3D dimuat: '+loaded+' dari '+pedestrians.length);
 }
 loadAnimatedCharacterPack();
 
