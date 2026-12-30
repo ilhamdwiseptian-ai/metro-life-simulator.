@@ -51,63 +51,49 @@ for(const z of [-10.25,10.25,-71.25,-52.75,52.75,71.25])cube(scene,260,.32,.22,0
 for(const x of [-76.25,-55.75,55.75,76.25])cube(scene,.22,.32,124,x,.18,0,material('#e0ded2'));
 for(const roadZ of [-62,0,62])for(let i=0;i<7;i++)cube(scene,1.2,.035,5.8,-5+i*1.7,.09,roadZ,mats.line);
 for(const sideZ of [-12,12,-73,73])for(let x=-120;x<120;x+=4.5)cube(scene,4,.025,.035,x,.205,sideZ,material('#a9a79c'));
-function building({x,z,w,d,h,color,shop=false,sign=''}){
+function building({x,z,w,d,h,color,shop=false,sign=''},index=0){
  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- const wall=material(color,.88),trim=material('#e8e1d4',.7),roof=material('#3d4b50',.72),glass=material('#477786',.2,.35),frame=material('#d5d2c7',.55),dark=material('#25343a',.7);
- cube(g,w,h,d,0,h/2,0,wall);
- cube(g,w+.65,.34,d+.65,0,h+.17,0,roof);
- cube(g,w+.3,.18,d+.3,0,.18,0,trim);
+ const fallback=new THREE.Group();g.add(fallback);
+ const wall=material(color,.82),trim=material('#e8e1d4',.7),roof=material('#3d4b50',.72),glass=material('#477786',.2,.35),frame=material('#d5d2c7',.55);
+ cube(fallback,w,h,d,0,h/2,0,wall);cube(fallback,w+.45,.35,d+.45,0,h+.18,0,roof);
  const floors=Math.max(2,Math.floor(h/3.25));
  for(let floor=0;floor<floors;floor++){
-  const y=1.55+floor*3.15;
-  for(let xx=-w/2+1.35;xx<w/2-.5;xx+=2.75){
-   cube(g,1.62,1.82,.12,xx,y,-d/2-.075,frame);
-   cube(g,1.34,1.54,.035,xx,y,-d/2-.15,glass);
-   cube(g,1.38,.08,.12,xx,y-.83,-d/2-.18,trim);
-   if(floor>0&&floor%2===0){
-    cube(g,1.72,.12,.72,xx,y-1.02,-d/2-.35,dark);
-    cube(g,1.72,.1,.08,xx,y-.52,-d/2-.68,frame);
-   }
-  }
-  cube(g,w+.2,.12,.2,0,y-1.08,-d/2-.08,trim);
- }
- // Side windows and vertical facade fins add depth from oblique camera angles.
- for(let zz=-d/2+1.8;zz<d/2-1;zz+=3.1){
-  for(let floor=0;floor<floors;floor++){
-   const y=1.55+floor*3.15;
-   cube(g,.08,1.55,1.45,w/2+.07,y,zz,glass);
-   cube(g,.12,1.72,1.62,w/2+.13,y,zz,frame);
-   cube(g,.12,.08,1.7,w/2+.16,y-.82,zz,trim);
+  const y=1.7+floor*3.15;
+  for(let xx=-w/2+1.3;xx<w/2-.5;xx+=2.7){
+   cube(fallback,1.55,1.8,.1,xx,y,-d/2-.06,frame);
+   cube(fallback,1.3,1.55,.035,xx,y,-d/2-.12,glass);
   }
  }
- for(let xx=-w/2+.35;xx<w/2;xx+=4.8)cube(g,.22,h,.22,xx,h/2,-d/2-.16,trim);
- if(shop){
-  cube(g,w*.82,2.4,.2,0,1.38,-d/2-.18,glass);
-  cube(g,w*.9,.5,.38,0,3.0,-d/2-.28,material('#a9693d'));
-  cube(g,w*.92,.15,.4,0,3.3,-d/2-.28,trim);
-  cube(g,.95,2.25,.18,0,1.25,-d/2-.31,dark);
-  cube(g,.16,2.3,.22,-w*.43,1.25,-d/2-.3,frame);
-  cube(g,.16,2.3,.22,w*.43,1.25,-d/2-.3,frame);
-  if(sign){
-   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=192;
-   const c=canvas.getContext('2d');const grad=c.createLinearGradient(0,0,768,192);grad.addColorStop(0,'#172d36');grad.addColorStop(1,'#31505a');
-   c.fillStyle=grad;c.fillRect(0,0,768,192);c.strokeStyle='#d7b77c';c.lineWidth=8;c.strokeRect(8,8,752,176);
-   c.fillStyle='#f7dfad';c.font='bold 82px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(sign,384,98);
-   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-   add(g,new THREE.PlaneGeometry(w*.78,.9),new THREE.MeshBasicMaterial({map:tex}),[0,4.05,-d/2-.39],false);
-  }
- }
- // Rooftop utility boxes and parapet.
- cube(g,w*.72,.35,d*.72,0,h+.42,0,dark);
- for(const side of [-1,1])cube(g,w+.2,.45,.28,0,h+.43,side*d/2,trim);
- cube(g,w+.8,.2,d+.8,0,.15,0,trim);
+ if(shop){cube(fallback,w*.82,2.35,.18,0,1.35,-d/2-.17,glass);cube(fallback,w*.9,.45,.28,0,2.95,-d/2-.22,material('#b77a4a'));}
+ makeShopSign(g,sign,w,d);addNightWindows(g,w,h,d);
+ g.userData.building={w,h,d,color,shop,index};
  return g;
 }
+
 const blocks=[
 {x:-29,z:-25,w:19,d:15,h:21,color:'#c9d4d2'},{x:0,z:-25,w:19,d:15,h:15,color:'#d9c7ad',shop:true,sign:'CAFE'},{x:29,z:-25,w:19,d:15,h:25,color:'#aebfc4'},
 {x:-29,z:25,w:19,d:15,h:13,color:'#d9c6ae',shop:true,sign:'MARKET'},{x:0,z:25,w:19,d:15,h:18,color:'#c1cfbf'},{x:29,z:25,w:19,d:15,h:12,color:'#d2bba6',shop:true,sign:'STYLE'},
 {x:-96,z:-24,w:22,d:20,h:30,color:'#9eafb5'},{x:-96,z:25,w:22,d:20,h:24,color:'#c8c7ba'},{x:96,z:-25,w:23,d:20,h:28,color:'#bdc9c8'},{x:96,z:25,w:23,d:20,h:18,color:'#d4c2a8',shop:true,sign:'BAKERY'}
-];blocks.forEach(building);
+];const buildingGroups=blocks.map((b,i)=>building(b,i));
+Promise.all(buildingAssetPromises).then(templates=>{
+ const usable=templates.filter(Boolean);
+ if(!usable.length){console.warn('No city GLB assets loaded; procedural building fallback remains.');return;}
+ buildingGroups.forEach((group,i)=>{
+  const template=usable[i%usable.length],model=template.clone(true);
+  model.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+  if(size.x<.001||size.y<.001||size.z<.001)return;
+  const {w,h,d,color}=group.userData.building;
+  model.position.set(-center.x,-box.min.y,-center.z);
+  model.scale.set(w/size.x,h/size.y,d/size.z);
+  model.traverse(o=>{
+   if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();if(o.material.color)o.material.color.multiply(new THREE.Color(color));o.material.roughness=Math.max(o.material.roughness??.7,.5);}}
+  });
+  const fallback=group.children.find(c=>c.type==='Group');if(fallback)group.remove(fallback);
+  group.add(model);group.userData.hasGLB=true;
+ });
+ console.info('City GLB buildings loaded:',usable.length);
+});
 function tree(x,z,s=1){
  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
  const planter=material('#b6b2a2'),bark=material('#5e4332'),foliage=[material('#315d42'),material('#3d7048'),material('#548454')];
@@ -289,6 +275,7 @@ cars.forEach((c,i)=>{c.position.x+=dt*(i%2?2.2:-1.8);if(c.position.x>125)c.posit
 const t=(state.hour+state.minute/60)/24;const lighting=sampleSky(t);
 sun.intensity=lighting.sun;sun.position.set(-35+Math.cos(t*Math.PI*2)*18,12+lighting.sun*18,28);
 scene.background.copy(lighting.sky);scene.fog.color.copy(lighting.fog);scene.fog.near=58;scene.fog.far=190;
+const nightFactor=THREE.MathUtils.clamp((.34-lighting.sun)/.34,0,1);scene.traverse(o=>{if(o.userData.nightWindow&&o.material)o.material.opacity=nightFactor*.82;});
 scene.children.find(o=>o.isHemisphereLight).intensity=lighting.hemi;
 renderer.render(scene,camera);}
 requestAnimationFrame(animate);
