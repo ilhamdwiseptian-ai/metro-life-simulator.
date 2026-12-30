@@ -153,7 +153,7 @@ function setJoy(e){
  const deadZone=.13;
  const strength=magnitude<=deadZone?0:(magnitude-deadZone)/(1-deadZone);
  const angle=Math.atan2(rawForward,rawX);
- move.x=Math.cos(angle)*strength;
+ move.x=-Math.cos(angle)*strength; // Invert horizontal joystick axis: drag right moves right on screen.
  move.z=Math.sin(angle)*strength;
  if(strength===0){move.x=0;move.z=0;}
  knob.style.transform=`translate3d(${dx}px,${dy}px,0)`;
