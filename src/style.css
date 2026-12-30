@@ -98,3 +98,12 @@
 }
 
 .asset-credit{display:block;margin-top:8px;color:#d7bd91;font-size:9px;letter-spacing:.3px}
+
+/* Premium visual-settings panel */
+.visual-btn{pointer-events:auto;border:1px solid #d6b77866;background:linear-gradient(145deg,#273e46e8,#101d24e8);color:#e9c889;width:42px;height:42px;border-radius:13px;font-size:23px;box-shadow:0 8px 25px #0005;backdrop-filter:blur(14px)}
+.visual-panel{position:absolute;z-index:9;inset:0;display:grid;place-items:center;padding:18px;background:#07131bd9;backdrop-filter:blur(12px)}
+.visual-panel.hidden{display:none}.visual-card{position:relative;width:min(430px,92vw);padding:28px;border:1px solid #d4b47555;border-radius:24px;background:linear-gradient(150deg,#20343ceF,#0d1a21f5);box-shadow:0 24px 70px #0009}
+.visual-card h2{font-size:21px;letter-spacing:1.8px;margin:4px 0 24px}.visual-card label{display:grid;gap:8px;margin:15px 0;color:#c5d0d1;font-size:10px;letter-spacing:1.5px;font-weight:800}
+.visual-card select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #ffffff25;background:#263b43;color:#fff;font:inherit;font-size:13px}
+.visual-close{position:absolute;right:18px;top:16px;border:0;background:#ffffff12;color:#fff;border-radius:10px;padding:8px 11px}.visual-note{color:#aab9bc;font-size:11px;line-height:1.6;margin-top:20px}
+@media(max-width:600px){.visual-card{padding:23px}.visual-btn{width:38px;height:38px}}
