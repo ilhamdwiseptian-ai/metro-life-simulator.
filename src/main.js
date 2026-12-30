@@ -40,7 +40,7 @@ document.querySelector('#visualBtn').onclick=(event)=>{event.stopPropagation();v
 document.querySelector('#visualClose').onclick=()=>visualPanel.classList.add('hidden');
 const qualitySelect=document.querySelector('#qualitySelect'),weatherSelect=document.querySelector('#weatherSelect');
 const joystickSizeInput=document.querySelector('#joystickSize'),joystickSizeValue=document.querySelector('#joystickSizeValue');
-function applyJoystickSize(value){const size=THREE.MathUtils.clamp(Number(value)||120,90,160);document.documentElement.style.setProperty('--joystick-size',`${size}%`);joystickSizeInput.value=String(size);joystickSizeValue.value=`${size}%`;localStorage.setItem('metro-joystick-size',String(size));}
+function applyJoystickSize(value){const size=THREE.MathUtils.clamp(Number(value)||120,90,160);const diameter=Math.round(88*size/100),knob=Math.round(38*size/100);document.documentElement.style.setProperty('--joystick-diameter',`${diameter}px`);document.documentElement.style.setProperty('--joystick-knob',`${knob}px`);joystickSizeInput.value=String(size);joystickSizeValue.textContent=`${size}%`;localStorage.setItem('metro-joystick-size',String(size));}
 applyJoystickSize(localStorage.getItem('metro-joystick-size')||120);
 joystickSizeInput.addEventListener('input',()=>applyJoystickSize(joystickSizeInput.value));
 qualitySelect.value=graphicsQuality;
