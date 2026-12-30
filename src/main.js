@@ -334,10 +334,11 @@ function attachAnimatedCharacter(target,gltf){
  });
  const fallback=Object.keys(actions)[0];
  let active=null;
- function set(mode){
+ function set(mode,blend=1){
   const key=actions[mode]?mode:(actions.idle?'idle':fallback);
   const next=actions[key];if(!next)return;
-  if(active!==next){next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.22).play();if(active)active.fadeOut(.22);active=next;}
+  if(active!==next){next.reset().setEffectiveWeight(1).fadeIn(.22).play();if(active)active.fadeOut(.22);active=next;}
+  next.setEffectiveTimeScale(key==='run'?1.12:key==='walk'?THREE.MathUtils.clamp(.72+blend*.28,.72,1.08):1);
  }
  set('idle');
  const controller={mixer,set,model};
