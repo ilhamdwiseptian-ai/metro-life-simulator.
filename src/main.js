@@ -3,6 +3,10 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { unzipSync } from 'fflate';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { ColorCorrectionShader } from 'three/addons/shaders/ColorCorrectionShader.js';
 import './style.css';
 
 const app=document.querySelector('#app');
@@ -19,6 +23,8 @@ const scene=new THREE.Scene();scene.background=new THREE.Color('#b7cbd0');scene.
 const camera=new THREE.PerspectiveCamera(54,1,.1,320);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor('#9dbfc9');host.appendChild(renderer.domElement);
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const gradePass=new ShaderPass(ColorCorrectionShader);gradePass.uniforms.powRGB.value.set(1.04,1.02,.98);gradePass.uniforms.mulRGB.value.set(1.07,1.035,.98);gradePass.uniforms.addRGB.value.set(.006,.004,.002);composer.addPass(gradePass);
 // Stage 1 lighting: lightweight procedural studio environment for soft PBR reflections.
 const pmremGenerator=new THREE.PMREMGenerator(renderer);pmremGenerator.compileEquirectangularShader();
 const roomEnvironment=new RoomEnvironment();const environmentTarget=pmremGenerator.fromScene(roomEnvironment,0.04);
@@ -338,7 +344,7 @@ setInterval(()=>{state.minute+=5;if(state.minute>=60){state.minute=0;state.hour+
 const skyPalette=[{t:0.00,sky:new THREE.Color('#17263b'),fog:new THREE.Color('#29394b'),sun:0.16,hemi:0.55},{t:0.22,sky:new THREE.Color('#e7a77c'),fog:new THREE.Color('#c99b83'),sun:1.55,hemi:1.25},{t:0.40,sky:new THREE.Color('#8fc6e2'),fog:new THREE.Color('#a8c8ce'),sun:2.65,hemi:1.9},{t:0.68,sky:new THREE.Color('#e9a06f'),fog:new THREE.Color('#c9a18b'),sun:1.65,hemi:1.25},{t:0.82,sky:new THREE.Color('#34465f'),fog:new THREE.Color('#465365'),sun:0.5,hemi:0.8},{t:1.00,sky:new THREE.Color('#17263b'),fog:new THREE.Color('#29394b'),sun:0.16,hemi:0.55}];
 function sampleSky(time){let a=skyPalette[0],b=skyPalette[1];for(let i=0;i<skyPalette.length-1;i++){if(time>=skyPalette[i].t&&time<=skyPalette[i+1].t){a=skyPalette[i];b=skyPalette[i+1];break;}}const k=THREE.MathUtils.clamp((time-a.t)/(b.t-a.t),0,1);return{sky:new THREE.Color().lerpColors(a.sky,b.sky,k),fog:new THREE.Color().lerpColors(a.fog,b.fog,k),sun:THREE.MathUtils.lerp(a.sun,b.sun,k),hemi:THREE.MathUtils.lerp(a.hemi,b.hemi,k)};}
 let previous=performance.now();
-function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
+function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);composer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
 addEventListener('resize',resize);resize();
 function animate(now){requestAnimationFrame(animate);
 const dt=Math.min((now-previous)/1000,.05);previous=now;
@@ -378,7 +384,7 @@ sun.intensity=lighting.sun;sun.position.set(-35+Math.cos(t*Math.PI*2)*18,12+ligh
 scene.background.copy(lighting.sky);scene.fog.color.copy(lighting.fog);scene.fog.near=58;scene.fog.far=190;
 const nightFactor=THREE.MathUtils.clamp((.34-lighting.sun)/.34,0,1);scene.traverse(o=>{if(o.userData.nightWindow&&o.material)o.material.opacity=nightFactor*.82;});
 scene.children.find(o=>o.isHemisphereLight).intensity=lighting.hemi;
-renderer.render(scene,camera);}
+composer.render();}
 requestAnimationFrame(animate);
 setInterval(saveGame,15000);
 addEventListener('pagehide',saveGame);
