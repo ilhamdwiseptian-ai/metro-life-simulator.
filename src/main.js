@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import { unzipSync } from 'fflate';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
@@ -229,55 +228,31 @@ pedestrians.forEach((p,i)=>{p.userData.ai={target:new THREE.Vector3(p.position.x
 
 const characterAnimationStates=[];
 const characterAnimationByTarget=new WeakMap();
-const characterAssetUrl='https://huggingface.co/datasets/Kinemiq/free-game-animations/resolve/main/KinemIQ_Free_Animations_CC0_GLB.zip';
-function attachAnimatedCharacter(target,source,clips){
- const model=cloneSkinned(source);
- model.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(model);
- const height=Math.max(.001,bounds.max.y-bounds.min.y);
- const scale=2.35/height;
- model.scale.setScalar(scale);
- model.position.y=-bounds.min.y*scale;
- model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(o.material.roughness??.7,.48);}}});
- while(target.children.length)target.remove(target.children[0]);
- target.add(model);
- const mixer=new THREE.AnimationMixer(model);
- const findClip=(patterns)=>clips.find(c=>patterns.some(p=>p.test(c.name)));
- const idle=findClip([/idle/i,/stand/i])||clips[0];
- const walk=findClip([/walk/i,/jog/i])||idle;
- const runClip=findClip([/run/i,/sprint/i])||walk;
- const actions={idle:idle?mixer.clipAction(idle):null,walk:walk?mixer.clipAction(walk):null,run:runClip?mixer.clipAction(runClip):null};
- let current=null;
- const state={mixer,actions,currentName:'idle',set(name,blend=1){
-  const next=actions[name]||actions.idle||actions.walk;
-  if(!next)return;
-  if(next!==current){next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.32).play();if(current)current.fadeOut(.32);current=next;this.currentName=name;}
-  next.setEffectiveTimeScale(name==='run'?1.12:name==='walk'?.92:1);
-  if(actions.walk&&actions.run&&name!=='idle'){actions.walk.setEffectiveWeight(name==='walk'?1-blend:0);actions.run.setEffectiveWeight(name==='run'?blend:0);}
- }};
- state.set('idle');
- characterAnimationStates.push(state);characterAnimationByTarget.set(target,state);
- return state;
-}
+const characterAssetUrls=[
+ 'https://models.vinish.dev/people/casual-man.glb',
+ 'https://models.vinish.dev/people/casual-woman.glb',
+ 'https://models.vinish.dev/people/business-man.glb',
+ 'https://models.vinish.dev/people/business-woman.glb'
+];
 async function loadAnimatedCharacterPack(){
+ const loader=new GLTFLoader();
+ const targets=[avatar,...pedestrians];
  try{
-  const response=await fetch(characterAssetUrl,{mode:'cors'});
-  if(!response.ok)throw new Error('HTTP '+response.status);
-  const zipped=new Uint8Array(await response.arrayBuffer());
-  const files=unzipSync(zipped);
-  const names=Object.keys(files).filter(n=>/\.glb$/i.test(n));
-  if(!names.length)throw new Error('Arsip tidak berisi GLB mandiri.');
-  const preferred=names.find(n=>/mannequin|character|human/i.test(n))||names[0];
-  const bytes=files[preferred];
-  const binary=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
-  const loader=new GLTFLoader();
-  loader.parse(binary,'',gltf=>{
-   if(!gltf.scene){notify('Model karakter tidak memiliki scene.');return;}
-   const targets=[avatar,...pedestrians];
-   targets.forEach(target=>target.userData.animatedCharacter=attachAnimatedCharacter(target,gltf.scene,gltf.animations||[]));
-   notify('Karakter 3D dan animasi berhasil dimuat.');
-  },error=>{console.error('GLB parse failed:',error);notify('Model karakter gagal dibaca; karakter cadangan tetap aktif.');});
- }catch(error){console.warn('Animated character pack unavailable:',error);notify('Aset karakter belum termuat; mode karakter cadangan aktif.');}
+  const loaded=await Promise.all(characterAssetUrls.map(async(url)=>{
+   try{return await loader.loadAsync(url);}catch(error){console.warn('Human character unavailable:',url,error);return null;}
+  }));
+  const usable=loaded.filter(gltf=>gltf&&gltf.scene);
+  if(!usable.length)throw new Error('Tidak ada model manusia GLB yang berhasil dimuat.');
+  targets.forEach((target,index)=>{
+   const gltf=usable[index%usable.length];
+   target.userData.animatedCharacter=attachAnimatedCharacter(target,gltf.scene,gltf.animations||[]);
+  });
+  console.info('Real human GLB characters loaded:',usable.length);
+  notify('Model manusia 3D dan animasi natural berhasil dimuat.');
+ }catch(error){
+  console.warn('Human character pack unavailable:',error);
+  notify('Model manusia belum termuat; karakter cadangan tetap aktif.');
+ }
 }
 loadAnimatedCharacterPack();
 
