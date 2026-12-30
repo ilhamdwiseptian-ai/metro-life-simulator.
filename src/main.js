@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { unzipSync } from 'fflate';
 import './style.css';
 
 const app=document.querySelector('#app');
@@ -137,6 +140,60 @@ function person(color,x,z,scale=1){
 const avatar=person('#315e70',0,5,1);avatar.traverse(o=>{if(o.isMesh)o.castShadow=true;});
 const pedestrians=[person('#a85d48',-7,13,.88),person('#526d4b',13,-12,.9),person('#8b709b',-17,-12,.86),person('#c08a43',36,13,.9)];
 pedestrians.forEach((p,i)=>{p.userData.ai={target:new THREE.Vector3(p.position.x+8,0,p.position.z+5),walking:true,pause:0,speed:1.05+i*.12};});
+
+const characterAnimationStates=[];
+const characterAssetUrl='https://huggingface.co/datasets/Kinemiq/free-game-animations/resolve/main/KinemIQ_Free_Animations_CC0_GLB.zip';
+function attachAnimatedCharacter(target,source,clips){
+ const model=cloneSkinned(source);
+ model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model);
+ const height=Math.max(.001,bounds.max.y-bounds.min.y);
+ const scale=2.35/height;
+ model.scale.setScalar(scale);
+ model.position.y=-bounds.min.y*scale;
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=Math.max(o.material.roughness??.7,.48);}}});
+ while(target.children.length)target.remove(target.children[0]);
+ target.add(model);
+ const mixer=new THREE.AnimationMixer(model);
+ const findClip=(patterns)=>clips.find(c=>patterns.some(p=>p.test(c.name)));
+ const idle=findClip([/idle/i,/stand/i])||clips[0];
+ const walk=findClip([/walk/i,/jog/i])||idle;
+ const runClip=findClip([/run/i,/sprint/i])||walk;
+ const actions={idle:idle?mixer.clipAction(idle):null,walk:walk?mixer.clipAction(walk):null,run:runClip?mixer.clipAction(runClip):null};
+ let current=null;
+ const state={mixer,actions,set(name){
+  const next=actions[name]||actions.idle||actions.walk;
+  if(!next||next===current)return;
+  next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.22).play();
+  if(current)current.fadeOut(.22);
+  current=next;
+ }};
+ state.set('idle');
+ characterAnimationStates.push(state);
+ return state;
+}
+async function loadAnimatedCharacterPack(){
+ try{
+  const response=await fetch(characterAssetUrl,{mode:'cors'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const zipped=new Uint8Array(await response.arrayBuffer());
+  const files=unzipSync(zipped);
+  const names=Object.keys(files).filter(n=>/\.glb$/i.test(n));
+  if(!names.length)throw new Error('Arsip tidak berisi GLB mandiri.');
+  const preferred=names.find(n=>/mannequin|character|human/i.test(n))||names[0];
+  const bytes=files[preferred];
+  const binary=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+  const loader=new GLTFLoader();
+  loader.parse(binary,'',gltf=>{
+   if(!gltf.scene){notify('Model karakter tidak memiliki scene.');return;}
+   const targets=[avatar,...pedestrians];
+   targets.forEach(target=>target.userData.animatedCharacter=attachAnimatedCharacter(target,gltf.scene,gltf.animations||[]));
+   notify('Karakter 3D dan animasi berhasil dimuat.');
+  },error=>{console.error('GLB parse failed:',error);notify('Model karakter gagal dibaca; karakter cadangan tetap aktif.');});
+ }catch(error){console.warn('Animated character pack unavailable:',error);notify('Aset karakter belum termuat; mode karakter cadangan aktif.');}
+}
+loadAnimatedCharacterPack();
+
 const player={x:0,z:5,yaw:0};let move={x:0,z:0},cameraYaw=0,dragging=false,lastX=0,run=false;
 const SAVE_KEY='metro-life-simulator-save-v1';
 function saveGame(){try{const payload={version:1,state,player:{x:player.x,z:player.z,yaw:player.yaw},cameraYaw};localStorage.setItem(SAVE_KEY,JSON.stringify(payload));return true;}catch(error){console.warn('Save unavailable:',error);return false;}}
@@ -203,6 +260,7 @@ function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
 addEventListener('resize',resize);resize();
 function animate(now){requestAnimationFrame(animate);
 const dt=Math.min((now-previous)/1000,.05);previous=now;
+characterAnimationStates.forEach(a=>a.mixer.update(dt));
 let x=move.x,z=move.z;if(keys.has('w')||keys.has('arrowup'))z+=1;if(keys.has('s')||keys.has('arrowdown'))z-=1;if(keys.has('a')||keys.has('arrowleft'))x-=1;if(keys.has('d')||keys.has('arrowright'))x+=1;
 const dir=new THREE.Vector3(x,0,z);if(dir.length()>1)dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),cameraYaw);
 const speed=run?7:4.1;
@@ -212,10 +270,12 @@ function blocked(px,pz){return blocks.some(b=>Math.abs(px-b.x)<b.w/2+.75&&Math.a
 if(!blocked(nextX,player.z))player.x=nextX;
 if(!blocked(player.x,nextZ))player.z=nextZ;
 avatar.position.set(player.x,0,player.z);if(dir.lengthSq()>.01){avatar.rotation.y=Math.atan2(dir.x,dir.z);avatar.position.y=Math.abs(Math.sin(now*.012))*0.045;}
+if(avatar.userData.animatedCharacter)avatar.userData.animatedCharacter.set(dir.lengthSq()<.01?'idle':run?'run':'walk');
 avatar.traverse(o=>{if(o.isMesh&&o.userData.limb){const swing=dir.lengthSq()>.01?Math.sin(now*(run?.014:.010))*.48:0;o.rotation.x=o.userData.arm?-swing:swing;}});
 const desired=new THREE.Vector3(player.x-Math.sin(cameraYaw)*9,5.3,player.z-Math.cos(cameraYaw)*9);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.x,1.25,player.z);
 pedestrians.forEach((p,i)=>{
  const ai=p.userData.ai;
+ if(p.userData.animatedCharacter)p.userData.animatedCharacter.set(ai.walking?'walk':'idle');
  ai.pause-=dt;
  if(ai.pause<=0){
   if(!ai.walking){ai.target.set(THREE.MathUtils.clamp(p.position.x+Math.sin(now*.0003+i*2)*12,-48,48),0,THREE.MathUtils.clamp(p.position.z+Math.cos(now*.00025+i)*12,-38,38));ai.walking=true;}

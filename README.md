@@ -40,3 +40,10 @@ Because the current development device is Android-only, the web prototype is bei
 
 ## Latest Android controls and visual pass (30 Dec 2026)
 The latest improvement branch fixes joystick touch-action handling, adds a radial dead zone and smooth analog response, aligns keyboard forward direction, and improves procedural building facades, sidewalks, crossings, trees, and character details. See [Analog and Visual Overhaul](docs/ANALOG_VISUAL_OVERHAUL.md). The changes still require a successful production build and real-device validation.
+
+
+## Stage 2 — animated character integration
+- Added a CC0 GLB character-pack loader and AnimationMixer-based idle/walk/run crossfades for the player and pedestrians.
+- The current low-poly procedural characters remain as a fallback if the asset host is unavailable or the archive cannot be parsed.
+- The pack is fetched at runtime (about 2.22 MB compressed), not embedded in the HTML bundle. The first GLB in the archive is selected, preferring a filename containing mannequin/character/human.
+- Device performance and the archive's internal GLB/clip layout still require validation on Android; no device test is claimed.
