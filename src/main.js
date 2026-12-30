@@ -52,6 +52,33 @@ for(const z of [-10.25,10.25,-71.25,-52.75,52.75,71.25])cube(scene,260,.32,.22,0
 for(const x of [-76.25,-55.75,55.75,76.25])cube(scene,.22,.32,124,x,.18,0,material('#e0ded2'));
 for(const roadZ of [-62,0,62])for(let i=0;i<7;i++)cube(scene,1.2,.035,5.8,-5+i*1.7,.09,roadZ,mats.line);
 for(const sideZ of [-12,12,-73,73])for(let x=-120;x<120;x+=4.5)cube(scene,4,.025,.035,x,.205,sideZ,material('#a9a79c'));
+const buildingLoader=new GLTFLoader();
+const buildingAssetUrls=[
+ 'https://screenrove.com/assets/files/kenney-city-kit-commercial/building-h-city-kit-commercial-kenney.glb',
+ 'https://screenrove.com/assets/files/kenney-city-kit-commercial/building-f-city-kit-commercial-kenney.glb',
+ 'https://screenrove.com/assets/files/kenney-city-kit-commercial/building-a-city-kit-commercial-kenney.glb'
+];
+const buildingAssetPromises=buildingAssetUrls.map(url=>new Promise(resolve=>{
+ buildingLoader.load(url,gltf=>resolve(gltf.scene),undefined,error=>{console.warn('Building GLB unavailable:',url,error);resolve(null);});
+}));
+function makeShopSign(g,sign,w,d){
+ if(!sign)return;
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
+ const c=canvas.getContext('2d');c.fillStyle='#18323c';c.fillRect(0,0,512,128);
+ c.strokeStyle='#e2bd7a';c.lineWidth=7;c.strokeRect(5,5,502,118);
+ c.fillStyle='#fff0cc';c.font='bold 58px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(sign,256,66);
+ const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+ add(g,new THREE.PlaneGeometry(Math.min(w*.72,10),1.05),new THREE.MeshBasicMaterial({map:tex}),[0,4.0,-d/2-.28],false);
+}
+function addNightWindows(g,w,h,d){
+ for(let floor=0;floor<Math.max(2,Math.floor(h/3.4));floor++){
+  const y=2.0+floor*3.1;if(y>h-1)continue;
+  for(let x=-w/2+1.2;x<w/2-1;x+=2.65){
+   const win=add(g,new THREE.PlaneGeometry(1.0,1.35),new THREE.MeshBasicMaterial({color:0xffd99a,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}),[x,y,-d/2-.025],false);
+   win.userData.nightWindow=true;
+  }
+ }
+}
 function building({x,z,w,d,h,color,shop=false,sign=''},index=0){
  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
  const fallback=new THREE.Group();g.add(fallback);
