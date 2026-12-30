@@ -40,24 +40,53 @@ for(const z of [-10,10,-71,-53,53,71])cube(scene,260,.22,3,0,.08,z,mats.sidewalk
 for(const x of [-76,-56,56,76])cube(scene,3,.22,124,x,.08,0,mats.sidewalk);
 function building({x,z,w,d,h,color,shop=false,sign=''}){
  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
- const wall=material(color),trim=material('#e7dfd0'),roof=material('#48565a'),glass=material('#79a7b3',.2,.25);
- cube(g,w,h,d,0,h/2,0,wall);cube(g,w+.35,.28,d+.35,0,h+.14,0,roof);
- const floors=Math.max(2,Math.floor(h/3.2));
+ const wall=material(color,.88),trim=material('#e8e1d4',.7),roof=material('#3d4b50',.72),glass=material('#477786',.2,.35),frame=material('#d5d2c7',.55),dark=material('#25343a',.7);
+ cube(g,w,h,d,0,h/2,0,wall);
+ cube(g,w+.65,.34,d+.65,0,h+.17,0,roof);
+ cube(g,w+.3,.18,d+.3,0,.18,0,trim);
+ const floors=Math.max(2,Math.floor(h/3.25));
  for(let floor=0;floor<floors;floor++){
-  const y=1.5+floor*3.1;
-  for(let xx=-w/2+1.35;xx<w/2-0.5;xx+=2.7){
-   cube(g,1.45,1.65,.09,xx,y,-d/2-.055,glass);
-   cube(g,1.55,.09,.15,xx,y-.9,-d/2-.08,trim);
+  const y=1.55+floor*3.15;
+  for(let xx=-w/2+1.35;xx<w/2-.5;xx+=2.75){
+   cube(g,1.62,1.82,.12,xx,y,-d/2-.075,frame);
+   cube(g,1.34,1.54,.035,xx,y,-d/2-.15,glass);
+   cube(g,1.38,.08,.12,xx,y-.83,-d/2-.18,trim);
+   if(floor>0&&floor%2===0){
+    cube(g,1.72,.12,.72,xx,y-1.02,-d/2-.35,dark);
+    cube(g,1.72,.1,.08,xx,y-.52,-d/2-.68,frame);
+   }
   }
-  cube(g,w+.12,.13,.16,0,y-1.05,-d/2-.08,trim);
+  cube(g,w+.2,.12,.2,0,y-1.08,-d/2-.08,trim);
  }
+ // Side windows and vertical facade fins add depth from oblique camera angles.
+ for(let zz=-d/2+1.8;zz<d/2-1;zz+=3.1){
+  for(let floor=0;floor<floors;floor++){
+   const y=1.55+floor*3.15;
+   cube(g,.08,1.55,1.45,w/2+.07,y,zz,glass);
+   cube(g,.12,1.72,1.62,w/2+.13,y,zz,frame);
+   cube(g,.12,.08,1.7,w/2+.16,y-.82,zz,trim);
+  }
+ }
+ for(let xx=-w/2+.35;xx<w/2;xx+=4.8)cube(g,.22,h,.22,xx,h/2,-d/2-.16,trim);
  if(shop){
-  cube(g,w*.78,2.25,.16,0,1.3,-d/2-.12,glass);
-  cube(g,w*.9,.42,.35,0,3.0,-d/2-.22,material('#b77c3d'));
-  cube(g,w*.9,.16,.3,0,3.28,-d/2-.22,trim);
-  for(let xx=-w*.35;xx<=w*.35;xx+=w*.7)cube(g,.18,2.2,.2,xx,1.2,-d/2-.2,roof);
-  if(sign){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const c=canvas.getContext('2d');c.fillStyle='#18343b';c.fillRect(0,0,512,128);c.fillStyle='#f4d59b';c.font='bold 58px Arial';c.textAlign='center';c.fillText(sign,256,82);const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;const board=add(g,new THREE.PlaneGeometry(w*.8,.85),new THREE.MeshBasicMaterial({map:tex}),[0,4.1,-d/2-.25],false);}
+  cube(g,w*.82,2.4,.2,0,1.38,-d/2-.18,glass);
+  cube(g,w*.9,.5,.38,0,3.0,-d/2-.28,material('#a9693d'));
+  cube(g,w*.92,.15,.4,0,3.3,-d/2-.28,trim);
+  cube(g,.95,2.25,.18,0,1.25,-d/2-.31,dark);
+  cube(g,.16,2.3,.22,-w*.43,1.25,-d/2-.3,frame);
+  cube(g,.16,2.3,.22,w*.43,1.25,-d/2-.3,frame);
+  if(sign){
+   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=192;
+   const c=canvas.getContext('2d');const grad=c.createLinearGradient(0,0,768,192);grad.addColorStop(0,'#172d36');grad.addColorStop(1,'#31505a');
+   c.fillStyle=grad;c.fillRect(0,0,768,192);c.strokeStyle='#d7b77c';c.lineWidth=8;c.strokeRect(8,8,752,176);
+   c.fillStyle='#f7dfad';c.font='bold 82px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(sign,384,98);
+   const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+   add(g,new THREE.PlaneGeometry(w*.78,.9),new THREE.MeshBasicMaterial({map:tex}),[0,4.05,-d/2-.39],false);
+  }
  }
+ // Rooftop utility boxes and parapet.
+ cube(g,w*.72,.35,d*.72,0,h+.42,0,dark);
+ for(const side of [-1,1])cube(g,w+.2,.45,.28,0,h+.43,side*d/2,trim);
  cube(g,w+.8,.2,d+.8,0,.15,0,trim);
  return g;
 }
