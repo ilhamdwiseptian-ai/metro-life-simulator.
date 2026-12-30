@@ -36,3 +36,7 @@ The approved next-generation target is **Unity 3D + URP**, **Balanced** graphics
 
 ## Android-only development path (30 Dec 2026)
 Because the current development device is Android-only, the web prototype is being upgraded directly through GitHub while preserving the separate Unity scaffold. Recent changes include browser save/load, basic building collision, time-of-day lighting, and improved player limb animation. See [Web upgrade log](docs/WEB_UPGRADE_LOG.md) for exact scope and limitations.
+
+
+## Latest Android controls and visual pass (30 Dec 2026)
+The latest improvement branch fixes joystick touch-action handling, adds a radial dead zone and smooth analog response, aligns keyboard forward direction, and improves procedural building facades, sidewalks, crossings, trees, and character details. See [Analog and Visual Overhaul](docs/ANALOG_VISUAL_OVERHAUL.md). The changes still require a successful production build and real-device validation.
