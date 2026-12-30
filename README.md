@@ -40,3 +40,12 @@ Because the current development device is Android-only, the web prototype is bei
 
 ## Latest Android controls and visual pass (30 Dec 2026)
 The latest improvement branch fixes joystick touch-action handling, adds a radial dead zone and smooth analog response, aligns keyboard forward direction, and improves procedural building facades, sidewalks, crossings, trees, and character details. See [Analog and Visual Overhaul](docs/ANALOG_VISUAL_OVERHAUL.md). The changes still require a successful production build and real-device validation.
+
+
+## Stage 3 — modular GLB city buildings
+- Added three CC0 Kenney City Kit Commercial GLB building models (A, F, H) loaded through Three.js GLTFLoader.
+- Buildings are fitted to the existing city block footprints and varied by model choice and the existing building palette.
+- Existing procedural geometry remains as a fallback while GLB assets load or if the remote host is unavailable.
+- Added warm emissive-style window panels that fade in at night; shop signs remain part of the existing scene.
+- Source model license: CC0 1.0 (Kenney City Kit Commercial). Runtime models are fetched from Screenrove's GLB previews; for production, vendor these files into the repository to remove third-party hosting dependency.
+- Android performance, CORS availability, model appearance/scale, and night-window alignment still require validation. No device test is claimed.
