@@ -106,7 +106,10 @@ function building({x,z,w,d,h,color,shop=false,sign=''},index=0){
 const blocks=[
 {x:-29,z:-25,w:19,d:15,h:21,color:'#c9d4d2'},{x:0,z:-25,w:19,d:15,h:15,color:'#d9c7ad',shop:true,sign:'CAFE'},{x:29,z:-25,w:19,d:15,h:25,color:'#aebfc4'},
 {x:-29,z:25,w:19,d:15,h:13,color:'#d9c6ae',shop:true,sign:'MARKET'},{x:0,z:25,w:19,d:15,h:18,color:'#c1cfbf'},{x:29,z:25,w:19,d:15,h:12,color:'#d2bba6',shop:true,sign:'STYLE'},
-{x:-96,z:-24,w:22,d:20,h:30,color:'#9eafb5'},{x:-96,z:25,w:22,d:20,h:24,color:'#c8c7ba'},{x:96,z:-25,w:23,d:20,h:28,color:'#bdc9c8'},{x:96,z:25,w:23,d:20,h:18,color:'#d4c2a8',shop:true,sign:'BAKERY'}
+{x:-96,z:-24,w:22,d:20,h:30,color:'#9eafb5'},{x:-96,z:25,w:22,d:20,h:24,color:'#c8c7ba'},{x:96,z:-25,w:23,d:20,h:28,color:'#bdc9c8'},{x:96,z:25,w:23,d:20,h:18,color:'#d4c2a8',shop:true,sign:'BAKERY'},
+{x:-96,z:-91,w:23,d:18,h:20,color:'#c9b9a8',shop:true,sign:'DINER'},{x:96,z:-91,w:23,d:18,h:26,color:'#aabdc4'},
+{x:-96,z:91,w:23,d:18,h:17,color:'#c4cbb9',shop:true,sign:'PHARMACY'},{x:96,z:91,w:23,d:18,h:22,color:'#cdb9a6'},
+{x:-30,z:-91,w:19,d:17,h:12,color:'#d5c5b2',shop:true,sign:'PIZZA'},{x:30,z:91,w:19,d:17,h:15,color:'#b9c9c0',shop:true,sign:'HOTEL'}
 ];const buildingGroups=blocks.map((b,i)=>building(b,i));
 Promise.all(buildingAssetPromises).then(templates=>{
  const usable=templates.filter(Boolean);
@@ -157,7 +160,11 @@ function car(x,z,color,rot=0){
  cube(g,.85,.08,.12,0,.48,-.89,chrome);
  return g;
 }
-const cars=[car(-22,.5,'#b84d42'),car(24,-2,'#d1d4d1'),car(-80,-62,'#486c86',Math.PI/2),car(82,62,'#c39a52',-Math.PI/2)];
+const cars=[
+ car(-22,.5,'#b84d42'),car(24,-2,'#d1d4d1'),car(-80,-62,'#486c86',Math.PI/2),car(82,62,'#c39a52',-Math.PI/2),
+ car(-105,.4,'#4d7d68'),car(65,-1.8,'#d9d1c2'),car(-48,-62,'#9b5e50',Math.PI/2),car(112,62,'#567a9b',-Math.PI/2),
+ car(5,-62,'#c5a05c',Math.PI/2),car(-5,62,'#6b657f',-Math.PI/2),car(105,.2,'#8c9b9c'),car(-112,-1.7,'#d2a56d')
+];
 const streetProps=new THREE.Group();scene.add(streetProps);
 const metal=material('#34464b',.55,.55),wood=material('#9a7652',.82),signWhite=material('#f0e8d5',.65);
 function bench(x,z,rot=0){
@@ -223,7 +230,12 @@ function person(color,x,z,scale=1){
  return g;
 }
 const avatar=person('#315e70',0,5,1);avatar.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-const pedestrians=[person('#a85d48',-7,13,.88),person('#526d4b',13,-12,.9),person('#8b709b',-17,-12,.86),person('#c08a43',36,13,.9)];
+const pedestrians=[
+ person('#a85d48',-7,13,.88),person('#526d4b',13,-12,.9),person('#8b709b',-17,-12,.86),person('#c08a43',36,13,.9),
+ person('#496b86',-42,13,.9),person('#b56f78',42,-13,.86),person('#8a7654',-54,-12,.9),person('#537b69',54,12,.88),
+ person('#7c668d',-42,73,.88),person('#b07b4d',42,-73,.9),person('#56758a',-18,73,.86),person('#a05f4d',18,-73,.9),
+ person('#6c8052',-92,12,.88),person('#8b6a60',92,-12,.9),person('#547b83',-92,-73,.86),person('#a27c55',92,73,.9)
+];
 pedestrians.forEach((p,i)=>{p.userData.ai={target:new THREE.Vector3(p.position.x+8,0,p.position.z+5),walking:true,pause:0,speed:1.05+i*.12};});
 
 const characterAnimationStates=[];
