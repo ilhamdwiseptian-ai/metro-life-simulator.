@@ -114,8 +114,12 @@
 
 
 /* Adjustable mobile movement stick: persisted by the graphics/settings panel. */
-:root{--joystick-size:120%}
-.joystick{width:clamp(88px,calc(88px * var(--joystick-size) / 100),150px)!important;height:clamp(88px,calc(88px * var(--joystick-size) / 100),150px)!important}
-.joystick span{width:clamp(38px,calc(38px * var(--joystick-size) / 100),62px)!important;height:clamp(38px,calc(38px * var(--joystick-size) / 100),62px)!important}
+:root{--joystick-diameter:106px;--joystick-knob:46px}
+#game .controls .joystick{display:grid!important;visibility:visible!important;opacity:1!important;flex:0 0 var(--joystick-diameter)!important;width:var(--joystick-diameter)!important;height:var(--joystick-diameter)!important;min-width:var(--joystick-diameter)!important;min-height:var(--joystick-diameter)!important;max-width:none!important;max-height:none!important;place-items:center!important;position:relative!important;z-index:26!important}
+#game .controls .joystick span{display:block!important;width:var(--joystick-knob)!important;height:var(--joystick-knob)!important;min-width:var(--joystick-knob)!important;min-height:var(--joystick-knob)!important}
 .joystick-size-label output{float:right;color:#f0cc8b;font-size:12px}.joystick-size-label input{width:100%;accent-color:#d5aa66;touch-action:pan-y}
 @media(max-height:520px){.joystick{width:clamp(88px,calc(88px * var(--joystick-size) / 100),150px)!important;height:clamp(88px,calc(88px * var(--joystick-size) / 100),150px)!important}.joystick span{width:clamp(38px,calc(38px * var(--joystick-size) / 100),62px)!important;height:clamp(38px,calc(38px * var(--joystick-size) / 100),62px)!important}}
+
+/* Keep movement joystick visible above the 3D canvas on all landscape sizes. */
+#game .controls{z-index:40!important;display:flex!important;visibility:visible!important;opacity:1!important}
+#game .controls .joystick{background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.24),rgba(9,23,30,.82) 72%)!important;border:2px solid rgba(255,255,255,.9)!important;box-shadow:inset 0 0 0 7px rgba(255,255,255,.08),0 8px 24px #0008!important}
