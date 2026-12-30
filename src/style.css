@@ -96,3 +96,5 @@
  .joystick span{width:38px;height:38px}
  .actions button{min-width:72px;padding:12px 11px}
 }
+
+.asset-credit{display:block;margin-top:8px;color:#d7bd91;font-size:9px;letter-spacing:.3px}
