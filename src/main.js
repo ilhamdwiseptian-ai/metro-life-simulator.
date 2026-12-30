@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
 
 const app=document.querySelector('#app');
@@ -14,9 +15,13 @@ const host=document.querySelector('#scene');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#a9cbd5');scene.fog=new THREE.Fog('#a9cbd5',75,190);
 const camera=new THREE.PerspectiveCamera(54,1,.1,320);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.setClearColor('#9dbfc9');host.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.setClearColor('#9dbfc9');host.appendChild(renderer.domElement);
+// Stage 1 lighting: lightweight procedural studio environment for soft PBR reflections.
+const pmremGenerator=new THREE.PMREMGenerator(renderer);pmremGenerator.compileEquirectangularShader();
+const roomEnvironment=new RoomEnvironment();const environmentTarget=pmremGenerator.fromScene(roomEnvironment,0.04);
+scene.environment=environmentTarget.texture;scene.environmentIntensity=0.62;roomEnvironment.dispose();pmremGenerator.dispose();
 scene.add(new THREE.HemisphereLight(0xe7f5ff,0x66735b,2.1));
-const sun=new THREE.DirectionalLight(0xffe2b7,3.1);sun.position.set(-35,55,28);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe2b7,3.1);sun.position.set(-35,55,28);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.radius=4;sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
 const material=(color,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const mats={road:material('#353d43'),sidewalk:material('#c3c2b7'),line:material('#e8d5a0'),glass:material('#6e9eaa',.22,.25),darkGlass:material('#253d48',.28,.3),concrete:material('#aaa99e'),trunk:material('#70513c'),leaf:material('#477b55')};
 // Procedural surface detail for a richer city without downloading large assets.
@@ -190,6 +195,9 @@ document.querySelectorAll('.menu-grid button').forEach(b=>b.onclick=()=>{documen
 document.querySelector('#interactBtn').onclick=()=>openPanel('CITY SERVICES','Pilih aktivitas di kota.','<div class="service-grid"><button data-a="work" data-v="125000">💼 Kerja harian <b>+Rp125.000</b></button><button data-a="eat" data-c="18000">🍜 Makan <b>Rp18.000</b></button><button data-a="clothes" data-c="175000" data-v="Urban outfit">👕 Pakaian <b>Rp175.000</b></button><button data-a="home" data-c="8500000" data-v="Studio apartment">🏠 Apartemen <b>Rp8,5 juta</b></button></div>');
 setInterval(()=>{state.minute+=5;if(state.minute>=60){state.minute=0;state.hour++;}if(state.hour>=24){state.hour=0;state.day++;state.hunger=Math.max(0,state.hunger-8);state.energy=Math.max(0,state.energy-7);state.hygiene=Math.max(0,state.hygiene-6);state.businesses.forEach(b=>state.cash+=b.profit);hud();}const d=document.querySelector('.day b'),l=document.querySelector('.day small');if(d)d.textContent='DAY '+String(state.day).padStart(2,'0');if(l)l.textContent=String(state.hour).padStart(2,'0')+':'+String(state.minute).padStart(2,'0')+' · CITY TIME';},5000);hud();
 
+// Smooth time-of-day palette: dawn, midday, sunset and night.
+const skyPalette=[{t:0.00,sky:new THREE.Color('#17263b'),fog:new THREE.Color('#29394b'),sun:0.16,hemi:0.55},{t:0.22,sky:new THREE.Color('#e7a77c'),fog:new THREE.Color('#c99b83'),sun:1.55,hemi:1.25},{t:0.40,sky:new THREE.Color('#8fc6e2'),fog:new THREE.Color('#a8c8ce'),sun:2.65,hemi:1.9},{t:0.68,sky:new THREE.Color('#e9a06f'),fog:new THREE.Color('#c9a18b'),sun:1.65,hemi:1.25},{t:0.82,sky:new THREE.Color('#34465f'),fog:new THREE.Color('#465365'),sun:0.5,hemi:0.8},{t:1.00,sky:new THREE.Color('#17263b'),fog:new THREE.Color('#29394b'),sun:0.16,hemi:0.55}];
+function sampleSky(time){let a=skyPalette[0],b=skyPalette[1];for(let i=0;i<skyPalette.length-1;i++){if(time>=skyPalette[i].t&&time<=skyPalette[i+1].t){a=skyPalette[i];b=skyPalette[i+1];break;}}const k=THREE.MathUtils.clamp((time-a.t)/(b.t-a.t),0,1);return{sky:new THREE.Color().lerpColors(a.sky,b.sky,k),fog:new THREE.Color().lerpColors(a.fog,b.fog,k),sun:THREE.MathUtils.lerp(a.sun,b.sun,k),hemi:THREE.MathUtils.lerp(a.hemi,b.hemi,k)};}
 let previous=performance.now();
 function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
 addEventListener('resize',resize);resize();
@@ -218,12 +226,10 @@ pedestrians.forEach((p,i)=>{
  p.traverse(o=>{if(o.isMesh&&o.userData.limb)o.rotation.x=ai.walking?Math.sin(now*.009+i)*.55:0;});
 });
 cars.forEach((c,i)=>{c.position.x+=dt*(i%2?2.2:-1.8);if(c.position.x>125)c.position.x=-125;if(c.position.x< -125)c.position.x=125;});
-const t=(state.hour+state.minute/60)/24;
-const daylight=Math.max(.12,Math.sin((t-.25)*Math.PI*2)*.5+.5);
-sun.intensity=0.45+daylight*2.7;
-sun.position.set(-35+Math.cos(t*Math.PI*2)*18,18+daylight*42,28);
-scene.background.setRGB(.10+.56*daylight,.16+.58*daylight,.22+.57*daylight);
-scene.fog.color.copy(scene.background);
+const t=(state.hour+state.minute/60)/24;const lighting=sampleSky(t);
+sun.intensity=lighting.sun;sun.position.set(-35+Math.cos(t*Math.PI*2)*18,12+lighting.sun*18,28);
+scene.background.copy(lighting.sky);scene.fog.color.copy(lighting.fog);scene.fog.near=58;scene.fog.far=190;
+scene.children.find(o=>o.isHemisphereLight).intensity=lighting.hemi;
 renderer.render(scene,camera);}
 requestAnimationFrame(animate);
 setInterval(saveGame,15000);
