@@ -107,3 +107,7 @@
 .visual-card select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #ffffff25;background:#263b43;color:#fff;font:inherit;font-size:13px}
 .visual-close{position:absolute;right:18px;top:16px;border:0;background:#ffffff12;color:#fff;border-radius:10px;padding:8px 11px}.visual-note{color:#aab9bc;font-size:11px;line-height:1.6;margin-top:20px}
 @media(max-width:600px){.visual-card{padding:23px}.visual-btn{width:38px;height:38px}}
+
+/* Make the graphics entry unmistakable on narrow landscape phones. */
+#visualBtn.visual-btn{position:fixed!important;top:13px!important;right:76px!important;z-index:30!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;width:auto!important;min-width:104px!important;height:42px!important;padding:0 12px!important;border:1px solid #e6c47d!important;border-radius:12px!important;background:#132a34!important;color:#ffe0a1!important;font-size:11px!important;font-weight:900!important;letter-spacing:.7px!important;box-shadow:0 4px 18px #0009!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important}
+@media(max-width:700px){#visualBtn.visual-btn{top:10px!important;right:62px!important;min-width:100px!important;height:40px!important;font-size:10px!important}.topbar{padding-right:10px!important;gap:8px!important}.menu-btn{padding:9px 11px!important}}

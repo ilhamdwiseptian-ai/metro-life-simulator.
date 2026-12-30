@@ -10,7 +10,7 @@ import './style.css';
 
 const app=document.querySelector('#app');
 app.innerHTML=`<div id="game">
-<header class="topbar"><div class="brand"><span class="brand-mark">M</span><div><b>METRO LIFE</b><small>REAL WORLD SIMULATOR</small></div></div><div class="stat"><small>YOUR CASH</small><b id="money">Rp 2.500.000</b></div><div class="stat day"><small>MONDAY · 08:30</small><b>DAY 01</b></div><button id="visualBtn" class="visual-btn" aria-label="Visual settings">◈</button><button id="menuBtn" class="menu-btn">☰</button></header>
+<header class="topbar"><div class="brand"><span class="brand-mark">M</span><div><b>METRO LIFE</b><small>REAL WORLD SIMULATOR</small></div></div><div class="stat"><small>YOUR CASH</small><b id="money">Rp 2.500.000</b></div><div class="stat day"><small>MONDAY · 08:30</small><b>DAY 01</b></div><button id="visualBtn" class="visual-btn" aria-label="Visual settings">⚙ GRAPHICS</button><button id="menuBtn" class="menu-btn">☰</button></header>
 <div id="scene"></div><div class="location"><span class="dot"></span><div><b>NEW HORIZON</b><small>Residential District</small></div></div>
 <div class="needs"><div><span>HUNGER</span><i><em style="width:82%"></em></i></div><div><span>ENERGY</span><i><em style="width:94%"></em></i></div><div><span>HYGIENE</span><i><em style="width:76%"></em></i></div></div>
 <div class="controls"><div class="joystick" aria-label="Movement joystick"><span></span></div><div class="actions"><button id="runBtn">RUN</button><button id="interactBtn">INTERACT</button></div></div>
@@ -36,7 +36,7 @@ const graphicsProfiles={low:{pixel:1,shadow:512,particles:180},medium:{pixel:1.2
 let graphicsQuality=localStorage.getItem('metro-graphics-quality')||'auto';
 let weatherMode='clear',weatherStrength=0;
 const visualPanel=document.querySelector('#visualPanel');
-document.querySelector('#visualBtn').onclick=()=>visualPanel.classList.remove('hidden');
+document.querySelector('#visualBtn').onclick=(event)=>{event.stopPropagation();visualPanel.classList.remove('hidden');};
 document.querySelector('#visualClose').onclick=()=>visualPanel.classList.add('hidden');
 const qualitySelect=document.querySelector('#qualitySelect'),weatherSelect=document.querySelector('#weatherSelect');
 qualitySelect.value=graphicsQuality;
