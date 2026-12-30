@@ -55,3 +55,11 @@ The latest improvement branch fixes joystick touch-action handling, adds a radia
 - Added warm emissive-style window panels that fade in at night; shop signs remain part of the existing scene.
 - Source model license: CC0 1.0 (Kenney City Kit Commercial). Runtime models are fetched from Screenrove's GLB previews; for production, vendor these files into the repository to remove third-party hosting dependency.
 - Android performance, CORS availability, model appearance/scale, and night-window alignment still require validation. No device test is claimed.
+
+## Stage 4 — street and environment pass
+- Added fine asphalt/sidewalk bump detail on top of existing procedural color textures.
+- Refined cars with more body shaping, cabin glass, wheel hubs, headlights and tail lights.
+- Added benches, street signs, two large city billboards, traffic lights and planted shrub beds.
+- Existing road layout, movement, car paths, player controls, and save data are unchanged.
+- Props are lightweight procedural geometry; they are not presented as imported final GLB assets. Repeated large-scale scenery still needs instancing/LOD and Android profiling.
+- No Android device test or 30 FPS claim has been made.
