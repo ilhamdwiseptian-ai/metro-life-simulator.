@@ -38,6 +38,11 @@ road(0,0,260,15);road(0,-62,260,13);road(0,62,260,13);road(-66,0,13,150);road(66
 for(let x=-126;x<130;x+=7){cube(scene,3,.025,.16,x,.075,0,mats.line);cube(scene,3,.025,.16,x,.075,-62,mats.line);cube(scene,3,.025,.16,x,.075,62,mats.line);}
 for(const z of [-10,10,-71,-53,53,71])cube(scene,260,.22,3,0,.08,z,mats.sidewalk);
 for(const x of [-76,-56,56,76])cube(scene,3,.22,124,x,.08,0,mats.sidewalk);
+// Raised curb lips, tiled sidewalks and zebra crossings make the street legible.
+for(const z of [-10.25,10.25,-71.25,-52.75,52.75,71.25])cube(scene,260,.32,.22,0,.18,z,material('#e0ded2'));
+for(const x of [-76.25,-55.75,55.75,76.25])cube(scene,.22,.32,124,x,.18,0,material('#e0ded2'));
+for(const roadZ of [-62,0,62])for(let i=0;i<7;i++)cube(scene,1.2,.035,5.8,-5+i*1.7,.09,roadZ,mats.line);
+for(const sideZ of [-12,12,-73,73])for(let x=-120;x<120;x+=4.5)cube(scene,4,.025,.035,x,.205,sideZ,material('#a9a79c'));
 function building({x,z,w,d,h,color,shop=false,sign=''}){
  const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
  const wall=material(color,.88),trim=material('#e8e1d4',.7),roof=material('#3d4b50',.72),glass=material('#477786',.2,.35),frame=material('#d5d2c7',.55),dark=material('#25343a',.7);
@@ -95,7 +100,16 @@ const blocks=[
 {x:-29,z:25,w:19,d:15,h:13,color:'#d9c6ae',shop:true,sign:'MARKET'},{x:0,z:25,w:19,d:15,h:18,color:'#c1cfbf'},{x:29,z:25,w:19,d:15,h:12,color:'#d2bba6',shop:true,sign:'STYLE'},
 {x:-96,z:-24,w:22,d:20,h:30,color:'#9eafb5'},{x:-96,z:25,w:22,d:20,h:24,color:'#c8c7ba'},{x:96,z:-25,w:23,d:20,h:28,color:'#bdc9c8'},{x:96,z:25,w:23,d:20,h:18,color:'#d4c2a8',shop:true,sign:'BAKERY'}
 ];blocks.forEach(building);
-function tree(x,z,s=1){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);add(g,new THREE.CylinderGeometry(.18*s,.28*s,2.5*s,8),mats.trunk,[0,1.25*s,0]);const crown=add(g,new THREE.SphereGeometry(1.35*s,12,9),mats.leaf,[0,3*s,0]);crown.scale.set(1,1.2,.95);add(g,new THREE.SphereGeometry(.85*s,10,8),material('#56865b'),[.65*s,3.15*s,.1*s]);}
+function tree(x,z,s=1){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const planter=material('#b6b2a2'),bark=material('#5e4332'),foliage=[material('#315d42'),material('#3d7048'),material('#548454')];
+ add(g,new THREE.CylinderGeometry(1.05*s,1.05*s,.22*s,12),planter,[0,.12*s,0]);
+ add(g,new THREE.CylinderGeometry(.17*s,.29*s,2.65*s,9),bark,[0,1.4*s,0]);
+ add(g,new THREE.CylinderGeometry(.09*s,.16*s,1.35*s,7),bark,[.42*s,2.35*s,0]).rotation.z=-.65;
+ add(g,new THREE.CylinderGeometry(.09*s,.16*s,1.2*s,7),bark,[-.4*s,2.25*s,.08*s]).rotation.z=.62;
+ const clusters=[[0,3.05,0,1.35],[.78,3.25,.12,.88],[-.72,3.22,-.08,.92],[.12,3.9,.05,.82],[-.18,2.75,.58,.72]];
+ clusters.forEach((v,i)=>{const crown=add(g,new THREE.SphereGeometry(v[3]*s,14,11),foliage[i%foliage.length],[v[0]*s,v[1]*s,v[2]*s]);crown.scale.set(1,1.08,.95);});
+}
 for(let x=-115;x<=115;x+=15){tree(x,13,.85);tree(x,-13,.85);tree(x,75,.9);tree(x,-75,.9);}
 function streetlight(x,z){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);add(g,new THREE.CylinderGeometry(.07,.11,5,8),mats.darkGlass,[0,2.5,0]);add(g,new THREE.BoxGeometry(1.1,.12,.22),mats.line,[.48,4.9,0]);add(g,new THREE.SphereGeometry(.17,8,8),new THREE.MeshBasicMaterial({color:'#ffe4a4'}),[.95,4.82,0],false);}
 for(let x=-110;x<=110;x+=22){streetlight(x,11);streetlight(x,-11);}
@@ -181,7 +195,7 @@ function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
 addEventListener('resize',resize);resize();
 function animate(now){requestAnimationFrame(animate);
 const dt=Math.min((now-previous)/1000,.05);previous=now;
-let x=move.x,z=move.z;if(keys.has('w')||keys.has('arrowup'))z-=1;if(keys.has('s')||keys.has('arrowdown'))z+=1;if(keys.has('a')||keys.has('arrowleft'))x-=1;if(keys.has('d')||keys.has('arrowright'))x+=1;
+let x=move.x,z=move.z;if(keys.has('w')||keys.has('arrowup'))z+=1;if(keys.has('s')||keys.has('arrowdown'))z-=1;if(keys.has('a')||keys.has('arrowleft'))x-=1;if(keys.has('d')||keys.has('arrowright'))x+=1;
 const dir=new THREE.Vector3(x,0,z);if(dir.length()>1)dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),cameraYaw);
 const speed=run?7:4.1;
 const nextX=THREE.MathUtils.clamp(player.x+dir.x*speed*dt,-120,120);
