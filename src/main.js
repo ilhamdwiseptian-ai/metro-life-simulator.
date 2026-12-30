@@ -277,32 +277,32 @@ const characterAnimationByTarget=new WeakMap();
 // Stage 3: unique textured, rigged city residents (CC BY 4.0, vinish.dev).
 // The 24 NPCs use distinct casual/business outfits; the player uses a separate higher-detail model.
 const npcCharacterUrls=[
- 'https://vinish-models.pages.dev/casual-people/man-in-hoodie.glb',
- 'https://vinish-models.pages.dev/casual-people/woman-in-summer-dress.glb',
- 'https://vinish-models.pages.dev/casual-people/man-in-shorts-and-cap.glb',
- 'https://vinish-models.pages.dev/casual-people/woman-in-denim-jacket.glb',
- 'https://vinish-models.pages.dev/casual-people/man-in-flannel-shirt.glb',
- 'https://vinish-models.pages.dev/casual-people/woman-in-oversized-sweater.glb',
- 'https://vinish-models.pages.dev/casual-people/older-man-in-cardigan.glb',
- 'https://vinish-models.pages.dev/casual-people/woman-in-puffer-jacket.glb',
- 'https://vinish-models.pages.dev/casual-people/man-with-backpack.glb',
- 'https://vinish-models.pages.dev/casual-people/woman-in-dungarees.glb',
- 'https://vinish-models.pages.dev/casual-people/man-in-polo-shirt.glb',
- 'https://vinish-models.pages.dev/casual-people/woman-in-tracksuit.glb',
- 'https://vinish-models.pages.dev/business-people/businessman-with-briefcase.glb',
- 'https://vinish-models.pages.dev/business-people/businesswoman-with-tablet.glb',
- 'https://vinish-models.pages.dev/business-people/man-walking-with-phone.glb',
- 'https://vinish-models.pages.dev/business-people/woman-with-coffee.glb',
- 'https://vinish-models.pages.dev/business-people/male-presenter.glb',
- 'https://vinish-models.pages.dev/business-people/female-presenter.glb',
- 'https://vinish-models.pages.dev/business-people/man-in-three-piece-suit.glb',
- 'https://vinish-models.pages.dev/business-people/woman-with-clipboard.glb',
- 'https://vinish-models.pages.dev/business-people/senior-executive.glb',
- 'https://vinish-models.pages.dev/business-people/man-in-blazer-and-chinos.glb',
- 'https://vinish-models.pages.dev/business-people/woman-with-handbag.glb',
- 'https://vinish-models.pages.dev/business-people/man-carrying-laptop.glb'
+ '/models/casual-people/man-in-hoodie.glb',
+ '/models/casual-people/woman-in-summer-dress.glb',
+ '/models/casual-people/man-in-shorts-and-cap.glb',
+ '/models/casual-people/woman-in-denim-jacket.glb',
+ '/models/casual-people/man-in-flannel-shirt.glb',
+ '/models/casual-people/woman-in-oversized-sweater.glb',
+ '/models/casual-people/older-man-in-cardigan.glb',
+ '/models/casual-people/woman-in-puffer-jacket.glb',
+ '/models/casual-people/man-with-backpack.glb',
+ '/models/casual-people/woman-in-dungarees.glb',
+ '/models/casual-people/man-in-polo-shirt.glb',
+ '/models/casual-people/woman-in-tracksuit.glb',
+ '/models/business-people/businessman-with-briefcase.glb',
+ '/models/business-people/businesswoman-with-tablet.glb',
+ '/models/business-people/man-walking-with-phone.glb',
+ '/models/business-people/woman-with-coffee.glb',
+ '/models/business-people/male-presenter.glb',
+ '/models/business-people/female-presenter.glb',
+ '/models/business-people/man-in-three-piece-suit.glb',
+ '/models/business-people/woman-with-clipboard.glb',
+ '/models/business-people/senior-executive.glb',
+ '/models/business-people/man-in-blazer-and-chinos.glb',
+ '/models/business-people/woman-with-handbag.glb',
+ '/models/business-people/man-carrying-laptop.glb'
 ];
-const playerCharacterUrl='https://models.vinish.dev/people/casual-man.glb';
+const playerCharacterUrl='/models/player/casual-man.glb';
 function attachAnimatedCharacter(target,gltf){
  const model=cloneSkinned(gltf.scene);
  model.updateMatrixWorld(true);
