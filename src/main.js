@@ -177,7 +177,39 @@ function bench(x,z,rot=0){
  }
  cube(g,1.75,.12,.12,0,1.02,-.38,wood);
 }
+
 for(const [x,z,r] of [[-46,12,0],[46,-12,Math.PI],[0,73,Math.PI/2],[0,-73,-Math.PI/2]])bench(x,z,r);
+// Stage 2 public-realm details: bus shelters, parking bays, bins and a small plaza fountain.
+function streetBin(x,z){
+ const g=new THREE.Group();streetProps.add(g);g.position.set(x,0,z);
+ add(g,new THREE.CylinderGeometry(.38,.32,.9,12),metal,[0,.48,0]);
+ add(g,new THREE.CylinderGeometry(.4,.4,.1,12),signWhite,[0,.96,0]);
+}
+function busStop(x,z,rot=0){
+ const g=new THREE.Group();streetProps.add(g);g.position.set(x,0,z);g.rotation.y=rot;
+ for(const side of [-1,1])add(g,new THREE.CylinderGeometry(.06,.08,2.6,8),metal,[side*1.7,1.3,0]);
+ cube(g,3.6,.12,1.25,0,2.65,0,material('#4d6970',.35,.25));
+ cube(g,3.35,1.15,.08,0,1.55,-.55,mats.glass);
+ cube(g,3.5,.12,1.1,0,.65,0,wood);
+ cube(g,.85,.7,.12,-1.15,2.12,.62,signWhite);
+}
+busStop(-58,14,Math.PI/2);busStop(58,-14,-Math.PI/2);busStop(-58,-74,Math.PI/2);busStop(58,74,-Math.PI/2);
+for(const [x,z] of [[-50,14],[-42,14],[42,-14],[50,-14],[-50,-74],[50,74]])streetBin(x,z);
+function parkingBay(x,z,rot=0){
+ const g=new THREE.Group();streetProps.add(g);g.position.set(x,.22,z);g.rotation.y=rot;
+ for(const dx of [-2.4,2.4])cube(g,.08,.025,5,dx,0,0,mats.line);
+ cube(g,4.8,.025,.08,0,0,2.5,mats.line);
+}
+for(const x of [-110,-90,90,110]){parkingBay(x,14);parkingBay(x,-14);}
+function fountain(x,z){
+ const g=new THREE.Group();streetProps.add(g);g.position.set(x,0,z);
+ add(g,new THREE.CylinderGeometry(3.4,3.7,.45,32),material('#9b9c91'),[0,.22,0]);
+ add(g,new THREE.CylinderGeometry(2.8,2.8,.12,32),material('#4f8b9a',.2,.25),[0,.52,0]);
+ add(g,new THREE.CylinderGeometry(.55,.75,1.2,16),material('#aaa99e'),[0,1.1,0]);
+ add(g,new THREE.SphereGeometry(.28,12,10),new THREE.MeshBasicMaterial({color:'#9fe5f1'}),[0,1.9,0],false);
+}
+fountain(0,0);
+
 function roadSign(x,z,label,rot=0){
  const g=new THREE.Group();streetProps.add(g);g.position.set(x,0,z);g.rotation.y=rot;
  add(g,new THREE.CylinderGeometry(.055,.075,2.8,8),metal,[0,1.4,0]);
@@ -234,7 +266,9 @@ const pedestrians=[
  person('#a85d48',-7,13,.88),person('#526d4b',13,-12,.9),person('#8b709b',-17,-12,.86),person('#c08a43',36,13,.9),
  person('#496b86',-42,13,.9),person('#b56f78',42,-13,.86),person('#8a7654',-54,-12,.9),person('#537b69',54,12,.88),
  person('#7c668d',-42,73,.88),person('#b07b4d',42,-73,.9),person('#56758a',-18,73,.86),person('#a05f4d',18,-73,.9),
- person('#6c8052',-92,12,.88),person('#8b6a60',92,-12,.9),person('#547b83',-92,-73,.86),person('#a27c55',92,73,.9)
+ person('#6c8052',-92,12,.88),person('#8b6a60',92,-12,.9),person('#547b83',-92,-73,.86),person('#a27c55',92,73,.9),
+ person('#4d7d78',-65,12,.9),person('#b56b4f',65,-12,.88),person('#7c7898',-65,-73,.9),person('#c09155',65,73,.88),
+ person('#58718b',-18,-73,.9),person('#9a6d62',18,73,.88),person('#71834f',-112,12,.86),person('#a76b83',112,-12,.9)
 ];
 pedestrians.forEach((p,i)=>{p.userData.ai={target:new THREE.Vector3(p.position.x+8,0,p.position.z+5),walking:true,pause:0,speed:1.05+i*.12};});
 
@@ -358,7 +392,7 @@ pedestrians.forEach((p,i)=>{
  if(p.userData.animatedCharacter)p.userData.animatedCharacter.set(ai.walking?'walk':'idle');
  ai.pause-=dt;
  if(ai.pause<=0){
-  if(!ai.walking){ai.target.set(THREE.MathUtils.clamp(p.position.x+Math.sin(now*.0003+i*2)*12,-48,48),0,THREE.MathUtils.clamp(p.position.z+Math.cos(now*.00025+i)*12,-38,38));ai.walking=true;}
+  if(!ai.walking){ai.target.set(THREE.MathUtils.clamp(p.position.x+Math.sin(now*.0003+i*2)*20,-118,118),0,THREE.MathUtils.clamp(p.position.z+Math.cos(now*.00025+i)*18,-100,100));ai.walking=true;}
   const dx=ai.target.x-p.position.x,dz=ai.target.z-p.position.z,dist=Math.hypot(dx,dz);
   if(dist<.45){ai.walking=false;ai.pause=1.5+((i*7)%4);p.userData.activity=['checking phone','looking around','chatting','resting'][i%4];}
   else{const step=Math.min(dist,ai.speed*dt);p.position.x+=dx/dist*step;p.position.z+=dz/dist*step;const targetYaw=Math.atan2(dx,dz);let turn=targetYaw-p.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));p.rotation.y+=turn*(1-Math.exp(-7*dt));}
