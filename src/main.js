@@ -14,7 +14,7 @@ app.innerHTML=`<div id="game">
 <div id="scene"></div><div class="location"><span class="dot"></span><div><b>NEW HORIZON</b><small>Residential District</small></div></div>
 <div class="needs"><div><span>HUNGER</span><i><em style="width:82%"></em></i></div><div><span>ENERGY</span><i><em style="width:94%"></em></i></div><div><span>HYGIENE</span><i><em style="width:76%"></em></i></div></div>
 <div class="controls"><div class="joystick" aria-label="Movement joystick"><span></span></div><div class="actions"><button id="runBtn">RUN</button><button id="interactBtn">INTERACT</button></div></div>
-<div class="toast" id="toast">Welcome to Metro Life</div><div class="menu hidden" id="menu"><div class="menu-card"><button id="closeMenu" class="close">✕</button><p class="eyebrow">PLAYER PHONE</p><h2>YOUR LIFE</h2><p>Build your future, one day at a time.</p><div class="menu-grid"><button>CHARACTER</button><button>INVENTORY</button><button>BUSINESS</button><button>BANKING</button><button>INVESTMENT</button><button>PROPERTY</button></div></div></div>
+<div class="toast" id="toast">Welcome to Metro Life</div><div class="menu hidden" id="menu"><div class="menu-card"><button id="closeMenu" class="close">✕</button><p class="eyebrow">PLAYER PHONE</p><h2>YOUR LIFE</h2><p>Build your future, one day at a time.</p><small class="asset-credit">3D human characters: Vinish.dev · CC BY 4.0</small><div class="menu-grid"><button>CHARACTER</button><button>INVENTORY</button><button>BUSINESS</button><button>BANKING</button><button>INVESTMENT</button><button>PROPERTY</button></div></div></div>
 <div class="rotate">PLEASE ROTATE YOUR DEVICE<br><small>METRO LIFE IS DESIGNED FOR LANDSCAPE</small></div></div>`;
 
 const host=document.querySelector('#scene');
@@ -302,7 +302,7 @@ const npcCharacterUrls=[
  'https://vinish-models.pages.dev/business-people/woman-with-handbag.glb',
  'https://vinish-models.pages.dev/business-people/man-carrying-laptop.glb'
 ];
-const playerCharacterUrl='https://vinish-models.pages.dev/casual-people/man-in-hoodie.glb';
+const playerCharacterUrl='https://models.vinish.dev/people/casual-man.glb';
 function attachAnimatedCharacter(target,gltf){
  const model=cloneSkinned(gltf.scene);
  model.updateMatrixWorld(true);
