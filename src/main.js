@@ -270,7 +270,12 @@ const pedestrians=[
  person('#4d7d78',-65,12,.9),person('#b56b4f',65,-12,.88),person('#7c7898',-65,-73,.9),person('#c09155',65,73,.88),
  person('#58718b',-18,-73,.9),person('#9a6d62',18,73,.88),person('#71834f',-112,12,.86),person('#a76b83',112,-12,.9)
 ];
-pedestrians.forEach((p,i)=>{p.userData.ai={target:new THREE.Vector3(p.position.x+8,0,p.position.z+5),walking:true,pause:0,speed:1.05+i*.12};});
+// Living-city NPC profiles: each resident has a different pace, routine and preferred activity.
+const npcActivities=['commuting','shopping','strolling','meeting','taking a break','exploring'];
+pedestrians.forEach((p,i)=>{
+ const angle=(i*2.399)% (Math.PI*2);
+ p.userData.ai={target:new THREE.Vector3(p.position.x+Math.cos(angle)*10,0,p.position.z+Math.sin(angle)*10),walking:true,pause:0,speed:.82+(i%7)*.105,profile:i%6,state:'walk',think:2+(i%5)*.7,lookTimer:0,homeX:p.position.x,homeZ:p.position.z,phase:(i%4)*Math.PI/2,chatPartner:null};
+});
 
 const characterAnimationStates=[];
 const characterAnimationByTarget=new WeakMap();
@@ -342,6 +347,7 @@ function attachAnimatedCharacter(target,gltf){
  }
  set('idle');
  const controller={mixer,set,model};
+ target.userData.animatedCharacter=controller;
  characterAnimationStates.push(controller);
  characterAnimationByTarget.set(target,controller);
  return controller;
@@ -452,17 +458,52 @@ const gait=THREE.MathUtils.clamp(actualSpeed/7,0,1);const animName=actualSpeed<.
 const playerAnim=characterAnimationByTarget.get(avatar);if(playerAnim)playerAnim.set(animName,gait);
 avatar.traverse(o=>{if(o.isMesh&&o.userData.limb){const swing=actualSpeed>.12?Math.sin(now*(run?.013:.009))*Math.min(.62,gait*.62):0;o.rotation.x=o.userData.arm?-swing:swing;}});
 const desired=new THREE.Vector3(player.x-Math.sin(cameraYaw)*9,5.3,player.z-Math.cos(cameraYaw)*9);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.x,1.25,player.z);
+// NPC brain: residents wander with purpose, pause, talk and notice the player.
 pedestrians.forEach((p,i)=>{
  const ai=p.userData.ai;
- if(p.userData.animatedCharacter)p.userData.animatedCharacter.set(ai.walking?'walk':'idle');
- ai.pause-=dt;
- if(ai.pause<=0){
-  if(!ai.walking){ai.target.set(THREE.MathUtils.clamp(p.position.x+Math.sin(now*.0003+i*2)*20,-118,118),0,THREE.MathUtils.clamp(p.position.z+Math.cos(now*.00025+i)*18,-100,100));ai.walking=true;}
+ ai.think-=dt;
+ const dxPlayer=player.x-p.position.x,dzPlayer=player.z-p.position.z,playerDistance=Math.hypot(dxPlayer,dzPlayer);
+ if(playerDistance<7&&playerDistance>.01&&ai.state==='walk'&&playerDistance<3.2&&ai.think<0){ai.state='notice';ai.walking=false;ai.pause=.7+(i%3)*.25;ai.think=4+(i%4);}
+ if(ai.state==='notice'){
+  const yaw=Math.atan2(dxPlayer,dzPlayer);let turn=yaw-p.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));p.rotation.y+=turn*(1-Math.exp(-4*dt));
+  ai.pause-=dt;if(ai.pause<=0){ai.state='walk';ai.walking=true;ai.think=2.5;}
+ }else if(ai.state==='talk'){
+  ai.pause-=dt;
+  if(ai.chatPartner){const other=ai.chatPartner,tx=other.position.x-p.position.x,tz=other.position.z-p.position.z,yaw=Math.atan2(tx,tz);let turn=yaw-p.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));p.rotation.y+=turn*(1-Math.exp(-3*dt));}
+  if(ai.pause<=0){ai.state='walk';ai.walking=true;ai.chatPartner=null;ai.think=3+(i%5);}
+ }else if(ai.state==='idle'){
+  ai.pause-=dt;if(ai.pause<=0){ai.state='walk';ai.walking=true;ai.think=2+(i%6);}
+ }else if(ai.state==='walk'){
   const dx=ai.target.x-p.position.x,dz=ai.target.z-p.position.z,dist=Math.hypot(dx,dz);
-  if(dist<.45){ai.walking=false;ai.pause=1.5+((i*7)%4);p.userData.activity=['checking phone','looking around','chatting','resting'][i%4];}
-  else{const step=Math.min(dist,ai.speed*dt);p.position.x+=dx/dist*step;p.position.z+=dz/dist*step;const targetYaw=Math.atan2(dx,dz);let turn=targetYaw-p.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));p.rotation.y+=turn*(1-Math.exp(-7*dt));}
+  if(dist<.65||ai.think<=0){
+   ai.walking=false;const roll=(i*13+Math.floor(now/1000))%10;ai.state=roll<2?'talk':'idle';ai.pause=ai.state==='talk'?2.8+(i%4)*.65:1.3+(i%5)*.8;
+   if(ai.state==='talk'){
+    let partner=null,best=5.5;
+    pedestrians.forEach(q=>{if(q===p||q.userData.ai.state!=='walk')return;const d=q.position.distanceTo(p.position);if(d<best){best=d;partner=q;}});
+    ai.chatPartner=partner;
+    if(partner){const other=partner.userData.ai;other.state='talk';other.walking=false;other.pause=ai.pause;other.chatPartner=p;}else ai.state='idle';
+   }
+   ai.activity=npcActivities[ai.profile];
+   if(ai.state!=='talk'){
+    let chosen=null;
+    for(let attempt=0;attempt<10;attempt++){
+     const a=ai.phase+attempt*2.17+Math.random()*.55,radius=9+((i+attempt)%4)*4;
+     const tx=THREE.MathUtils.clamp(ai.homeX+Math.cos(a)*radius,-116,116),tz=THREE.MathUtils.clamp(ai.homeZ+Math.sin(a)*radius,-100,100);
+     if(!blocks.some(b=>Math.abs(tx-b.x)<b.w/2+1.1&&Math.abs(tz-b.z)<b.d/2+1.1)){chosen=new THREE.Vector3(tx,0,tz);break;}
+    }
+    if(chosen)ai.target.copy(chosen);
+   }
+  }else{
+   let steerX=dx/dist,steerZ=dz/dist;
+   pedestrians.forEach(q=>{if(q===p)return;const sx=p.position.x-q.position.x,sz=p.position.z-q.position.z,d2=sx*sx+sz*sz;if(d2>.001&&d2<4.41){const inv=1/Math.sqrt(d2);steerX+=sx*inv*.8;steerZ+=sz*inv*.8;}});
+   const length=Math.hypot(steerX,steerZ)||1;steerX/=length;steerZ/=length;
+   const step=Math.min(dist,ai.speed*dt),nx=p.position.x+steerX*step,nz=p.position.z+steerZ*step;
+   if(!blocks.some(b=>Math.abs(nx-b.x)<b.w/2+.6&&Math.abs(nz-b.z)<b.d/2+.6)){p.position.x=nx;p.position.z=nz;}else ai.think=0;
+   const yaw=Math.atan2(steerX,steerZ);let turn=yaw-p.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));p.rotation.y+=turn*(1-Math.exp(-5*dt));
+  }
  }
- p.traverse(o=>{if(o.isMesh&&o.userData.limb)o.rotation.x=ai.walking?Math.sin(now*.009+i)*.55:0;});
+ const controller=characterAnimationByTarget.get(p);if(controller)controller.set(ai.walking?'walk':'idle',ai.speed/1.6);
+ if(!controller)p.traverse(o=>{if(o.isMesh&&o.userData.limb)o.rotation.x=ai.walking?Math.sin(now*.008+ai.phase)*.42:Math.sin(now*.0015+ai.phase)*.035;});
 });
 cars.forEach((c,i)=>{c.position.x+=dt*(i%2?2.2:-1.8);if(c.position.x>125)c.position.x=-125;if(c.position.x< -125)c.position.x=125;});
 const t=(state.hour+state.minute/60)/24;const lighting=sampleSky(t);
