@@ -15,10 +15,10 @@ app.innerHTML=`<div id="game">
 <div class="rotate">PLEASE ROTATE YOUR DEVICE<br><small>METRO LIFE IS DESIGNED FOR LANDSCAPE</small></div></div>`;
 
 const host=document.querySelector('#scene');
-const scene=new THREE.Scene();scene.background=new THREE.Color('#a9cbd5');scene.fog=new THREE.Fog('#a9cbd5',75,190);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b7cbd0');scene.fog=new THREE.Fog('#b7cbd0',82,205);
 const camera=new THREE.PerspectiveCamera(54,1,.1,320);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02;renderer.setClearColor('#9dbfc9');host.appendChild(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor('#9dbfc9');host.appendChild(renderer.domElement);
 // Stage 1 lighting: lightweight procedural studio environment for soft PBR reflections.
 const pmremGenerator=new THREE.PMREMGenerator(renderer);pmremGenerator.compileEquirectangularShader();
 const roomEnvironment=new RoomEnvironment();const environmentTarget=pmremGenerator.fromScene(roomEnvironment,0.04);
@@ -222,6 +222,7 @@ const pedestrians=[person('#a85d48',-7,13,.88),person('#526d4b',13,-12,.9),perso
 pedestrians.forEach((p,i)=>{p.userData.ai={target:new THREE.Vector3(p.position.x+8,0,p.position.z+5),walking:true,pause:0,speed:1.05+i*.12};});
 
 const characterAnimationStates=[];
+const characterAnimationByTarget=new WeakMap();
 const characterAssetUrl='https://huggingface.co/datasets/Kinemiq/free-game-animations/resolve/main/KinemIQ_Free_Animations_CC0_GLB.zip';
 function attachAnimatedCharacter(target,source,clips){
  const model=cloneSkinned(source);
@@ -241,15 +242,15 @@ function attachAnimatedCharacter(target,source,clips){
  const runClip=findClip([/run/i,/sprint/i])||walk;
  const actions={idle:idle?mixer.clipAction(idle):null,walk:walk?mixer.clipAction(walk):null,run:runClip?mixer.clipAction(runClip):null};
  let current=null;
- const state={mixer,actions,set(name){
+ const state={mixer,actions,currentName:'idle',set(name,blend=1){
   const next=actions[name]||actions.idle||actions.walk;
-  if(!next||next===current)return;
-  next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.22).play();
-  if(current)current.fadeOut(.22);
-  current=next;
+  if(!next)return;
+  if(next!==current){next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(.32).play();if(current)current.fadeOut(.32);current=next;this.currentName=name;}
+  next.setEffectiveTimeScale(name==='run'?1.12:name==='walk'?.92:1);
+  if(actions.walk&&actions.run&&name!=='idle'){actions.walk.setEffectiveWeight(name==='walk'?1-blend:0);actions.run.setEffectiveWeight(name==='run'?blend:0);}
  }};
  state.set('idle');
- characterAnimationStates.push(state);
+ characterAnimationStates.push(state);characterAnimationByTarget.set(target,state);
  return state;
 }
 async function loadAnimatedCharacterPack(){
@@ -275,6 +276,7 @@ async function loadAnimatedCharacterPack(){
 loadAnimatedCharacterPack();
 
 const player={x:0,z:5,yaw:0};let move={x:0,z:0},cameraYaw=0,dragging=false,lastX=0,run=false;
+const playerVelocity=new THREE.Vector3();const playerFacing=new THREE.Vector3(0,0,1);
 const SAVE_KEY='metro-life-simulator-save-v1';
 function saveGame(){try{const payload={version:1,state,player:{x:player.x,z:player.z,yaw:player.yaw},cameraYaw};localStorage.setItem(SAVE_KEY,JSON.stringify(payload));return true;}catch(error){console.warn('Save unavailable:',error);return false;}}
 function loadGame(){try{const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;const data=JSON.parse(raw);if(!data||data.version!==1||!data.state)return;Object.assign(state,data.state);if(data.player){player.x=THREE.MathUtils.clamp(Number(data.player.x)||0,-120,120);player.z=THREE.MathUtils.clamp(Number(data.player.z)||5,-105,105);player.yaw=Number(data.player.yaw)||0;}cameraYaw=Number(data.cameraYaw)||0;}catch(error){console.warn('Save could not be loaded:',error);}}
@@ -344,14 +346,19 @@ characterAnimationStates.forEach(a=>a.mixer.update(dt));
 let x=move.x,z=move.z;if(keys.has('w')||keys.has('arrowup'))z+=1;if(keys.has('s')||keys.has('arrowdown'))z-=1;if(keys.has('a')||keys.has('arrowleft'))x-=1;if(keys.has('d')||keys.has('arrowright'))x+=1;
 const dir=new THREE.Vector3(x,0,z);if(dir.length()>1)dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),cameraYaw);
 const speed=run?7:4.1;
-const nextX=THREE.MathUtils.clamp(player.x+dir.x*speed*dt,-120,120);
-const nextZ=THREE.MathUtils.clamp(player.z+dir.z*speed*dt,-105,105);
+const desiredVelocity=dir.clone().multiplyScalar(speed);
+playerVelocity.lerp(desiredVelocity,1-Math.exp(-(dir.lengthSq()>.001?10:7)*dt));
+const nextX=THREE.MathUtils.clamp(player.x+playerVelocity.x*dt,-120,120);
+const nextZ=THREE.MathUtils.clamp(player.z+playerVelocity.z*dt,-105,105);
 function blocked(px,pz){return blocks.some(b=>Math.abs(px-b.x)<b.w/2+.75&&Math.abs(pz-b.z)<b.d/2+.75);}
 if(!blocked(nextX,player.z))player.x=nextX;
 if(!blocked(player.x,nextZ))player.z=nextZ;
-avatar.position.set(player.x,0,player.z);if(dir.lengthSq()>.01){avatar.rotation.y=Math.atan2(dir.x,dir.z);avatar.position.y=Math.abs(Math.sin(now*.012))*0.045;}
-if(avatar.userData.animatedCharacter)avatar.userData.animatedCharacter.set(dir.lengthSq()<.01?'idle':run?'run':'walk');
-avatar.traverse(o=>{if(o.isMesh&&o.userData.limb){const swing=dir.lengthSq()>.01?Math.sin(now*(run?.014:.010))*.48:0;o.rotation.x=o.userData.arm?-swing:swing;}});
+avatar.position.set(player.x,0,player.z);
+const actualSpeed=Math.hypot(playerVelocity.x,playerVelocity.z);
+if(actualSpeed>.12){playerFacing.set(playerVelocity.x,0,playerVelocity.z).normalize();const targetYaw=Math.atan2(playerFacing.x,playerFacing.z);let delta=targetYaw-avatar.rotation.y;delta=Math.atan2(Math.sin(delta),Math.cos(delta));avatar.rotation.y+=delta*(1-Math.exp(-12*dt));}
+const gait=THREE.MathUtils.clamp(actualSpeed/7,0,1);const animName=actualSpeed<.18?'idle':actualSpeed>5.2?'run':'walk';
+const playerAnim=characterAnimationByTarget.get(avatar);if(playerAnim)playerAnim.set(animName,gait);
+avatar.traverse(o=>{if(o.isMesh&&o.userData.limb){const swing=actualSpeed>.12?Math.sin(now*(run?.013:.009))*Math.min(.62,gait*.62):0;o.rotation.x=o.userData.arm?-swing:swing;}});
 const desired=new THREE.Vector3(player.x-Math.sin(cameraYaw)*9,5.3,player.z-Math.cos(cameraYaw)*9);camera.position.lerp(desired,1-Math.exp(-5*dt));camera.lookAt(player.x,1.25,player.z);
 pedestrians.forEach((p,i)=>{
  const ai=p.userData.ai;
@@ -361,7 +368,7 @@ pedestrians.forEach((p,i)=>{
   if(!ai.walking){ai.target.set(THREE.MathUtils.clamp(p.position.x+Math.sin(now*.0003+i*2)*12,-48,48),0,THREE.MathUtils.clamp(p.position.z+Math.cos(now*.00025+i)*12,-38,38));ai.walking=true;}
   const dx=ai.target.x-p.position.x,dz=ai.target.z-p.position.z,dist=Math.hypot(dx,dz);
   if(dist<.45){ai.walking=false;ai.pause=1.5+((i*7)%4);p.userData.activity=['checking phone','looking around','chatting','resting'][i%4];}
-  else{const step=Math.min(dist,ai.speed*dt);p.position.x+=dx/dist*step;p.position.z+=dz/dist*step;p.rotation.y=Math.atan2(dx,dz);}
+  else{const step=Math.min(dist,ai.speed*dt);p.position.x+=dx/dist*step;p.position.z+=dz/dist*step;const targetYaw=Math.atan2(dx,dz);let turn=targetYaw-p.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));p.rotation.y+=turn*(1-Math.exp(-7*dt));}
  }
  p.traverse(o=>{if(o.isMesh&&o.userData.limb)o.rotation.x=ai.walking?Math.sin(now*.009+i)*.55:0;});
 });
