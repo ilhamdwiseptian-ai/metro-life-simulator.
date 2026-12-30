@@ -10,12 +10,12 @@ import './style.css';
 
 const app=document.querySelector('#app');
 app.innerHTML=`<div id="game">
-<header class="topbar"><div class="brand"><span class="brand-mark">M</span><div><b>METRO LIFE</b><small>REAL WORLD SIMULATOR</small></div></div><div class="stat"><small>YOUR CASH</small><b id="money">Rp 2.500.000</b></div><div class="stat day"><small>MONDAY · 08:30</small><b>DAY 01</b></div><button id="menuBtn" class="menu-btn">☰</button></header>
+<header class="topbar"><div class="brand"><span class="brand-mark">M</span><div><b>METRO LIFE</b><small>REAL WORLD SIMULATOR</small></div></div><div class="stat"><small>YOUR CASH</small><b id="money">Rp 2.500.000</b></div><div class="stat day"><small>MONDAY · 08:30</small><b>DAY 01</b></div><button id="visualBtn" class="visual-btn" aria-label="Visual settings">◈</button><button id="menuBtn" class="menu-btn">☰</button></header>
 <div id="scene"></div><div class="location"><span class="dot"></span><div><b>NEW HORIZON</b><small>Residential District</small></div></div>
 <div class="needs"><div><span>HUNGER</span><i><em style="width:82%"></em></i></div><div><span>ENERGY</span><i><em style="width:94%"></em></i></div><div><span>HYGIENE</span><i><em style="width:76%"></em></i></div></div>
 <div class="controls"><div class="joystick" aria-label="Movement joystick"><span></span></div><div class="actions"><button id="runBtn">RUN</button><button id="interactBtn">INTERACT</button></div></div>
 <div class="toast" id="toast">Welcome to Metro Life</div><div class="menu hidden" id="menu"><div class="menu-card"><button id="closeMenu" class="close">✕</button><p class="eyebrow">PLAYER PHONE</p><h2>YOUR LIFE</h2><p>Build your future, one day at a time.</p><small class="asset-credit">3D human characters: Vinish.dev · CC BY 4.0</small><div class="menu-grid"><button>CHARACTER</button><button>INVENTORY</button><button>BUSINESS</button><button>BANKING</button><button>INVESTMENT</button><button>PROPERTY</button></div></div></div>
-<div class="rotate">PLEASE ROTATE YOUR DEVICE<br><small>METRO LIFE IS DESIGNED FOR LANDSCAPE</small></div></div>`;
+<div class="visual-panel hidden" id="visualPanel"><div class="visual-card"><button id="visualClose" class="visual-close">✕</button><p class="eyebrow">WORLD SETTINGS</p><h2>GRAPHICS & WEATHER</h2><label>GRAPHICS QUALITY<select id="qualitySelect"><option value="auto">AUTO</option><option value="low">LOW</option><option value="medium">MEDIUM</option><option value="high">HIGH</option><option value="ultra">ULTRA</option></select></label><label>WEATHER<select id="weatherSelect"><option value="clear">CLEAR</option><option value="cloudy">CLOUDY</option><option value="fog">FOG</option><option value="rain">RAIN</option><option value="storm">STORM</option></select></label><p class="visual-note">Settings affect rendering and atmosphere. Gameplay and save data remain unchanged.</p></div></div><div class="rotate">PLEASE ROTATE YOUR DEVICE<br><small>METRO LIFE IS DESIGNED FOR LANDSCAPE</small></div></div>`;
 
 const host=document.querySelector('#scene');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#b7cbd0');scene.fog=new THREE.Fog('#b7cbd0',82,205);
@@ -31,6 +31,29 @@ scene.environment=environmentTarget.texture;scene.environmentIntensity=0.62;room
 scene.add(new THREE.HemisphereLight(0xe7f5ff,0x66735b,2.1));
 const sun=new THREE.DirectionalLight(0xffe2b7,3.1);sun.position.set(-35,55,28);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.radius=4;sun.shadow.bias=-0.00015;sun.shadow.normalBias=0.025;sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
 const material=(color,roughness=.82,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+// Runtime visual profile. Conservative defaults keep mid-range Android devices responsive.
+const graphicsProfiles={low:{pixel:1,shadow:512,particles:180},medium:{pixel:1.25,shadow:1024,particles:420},high:{pixel:1.5,shadow:1536,particles:760},ultra:{pixel:1.75,shadow:2048,particles:1200}};
+let graphicsQuality=localStorage.getItem('metro-graphics-quality')||'auto';
+let weatherMode='clear',weatherStrength=0;
+const visualPanel=document.querySelector('#visualPanel');
+document.querySelector('#visualBtn').onclick=()=>visualPanel.classList.remove('hidden');
+document.querySelector('#visualClose').onclick=()=>visualPanel.classList.add('hidden');
+const qualitySelect=document.querySelector('#qualitySelect'),weatherSelect=document.querySelector('#weatherSelect');
+qualitySelect.value=graphicsQuality;
+function applyGraphicsQuality(value){
+ graphicsQuality=value;
+ const key=value==='auto'?(matchMedia('(max-width: 700px)').matches?'medium':'high'):value;
+ const profile=graphicsProfiles[key]||graphicsProfiles.medium;
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,profile.pixel));
+ sun.shadow.mapSize.set(profile.shadow,profile.shadow);sun.shadow.map?.dispose();sun.shadow.map=null;
+ renderer.shadowMap.enabled=key!=='low';
+ renderer.shadowMap.type=key==='low'?THREE.BasicShadowMap:THREE.PCFSoftShadowMap;
+ rainCount=profile.particles;
+ rainGeometry.setDrawRange(0,rainCount);
+ localStorage.setItem('metro-graphics-quality',value);
+ resize();
+}
+qualitySelect.onchange=()=>applyGraphicsQuality(qualitySelect.value);
 const mats={road:material('#353d43'),sidewalk:material('#c3c2b7'),line:material('#e8d5a0'),glass:material('#6e9eaa',.22,.25),darkGlass:material('#253d48',.28,.3),concrete:material('#aaa99e'),trunk:material('#70513c'),leaf:material('#477b55')};
 // Procedural surface detail for a richer city without downloading large assets.
 function noiseTexture(base, fleck, size=256, density=1800){
@@ -130,8 +153,9 @@ Promise.all(buildingAssetPromises).then(templates=>{
  });
  console.info('City GLB buildings loaded:',usable.length);
 });
+const windTrees=[];
 function tree(x,z,s=1){
- const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);windTrees.push(g);
  const planter=material('#b6b2a2'),bark=material('#5e4332'),foliage=[material('#315d42'),material('#3d7048'),material('#548454')];
  add(g,new THREE.CylinderGeometry(1.05*s,1.05*s,.22*s,12),planter,[0,.12*s,0]);
  add(g,new THREE.CylinderGeometry(.17*s,.29*s,2.65*s,9),bark,[0,1.4*s,0]);
@@ -434,10 +458,33 @@ setInterval(()=>{state.minute+=5;if(state.minute>=60){state.minute=0;state.hour+
 
 // Smooth time-of-day palette: dawn, midday, sunset and night.
 const skyPalette=[{t:0.00,sky:new THREE.Color('#17263b'),fog:new THREE.Color('#29394b'),sun:0.16,hemi:0.55},{t:0.22,sky:new THREE.Color('#e7a77c'),fog:new THREE.Color('#c99b83'),sun:1.55,hemi:1.25},{t:0.40,sky:new THREE.Color('#8fc6e2'),fog:new THREE.Color('#a8c8ce'),sun:2.65,hemi:1.9},{t:0.68,sky:new THREE.Color('#e9a06f'),fog:new THREE.Color('#c9a18b'),sun:1.65,hemi:1.25},{t:0.82,sky:new THREE.Color('#34465f'),fog:new THREE.Color('#465365'),sun:0.5,hemi:0.8},{t:1.00,sky:new THREE.Color('#17263b'),fog:new THREE.Color('#29394b'),sun:0.16,hemi:0.55}];
+// Weather layer: instanced rain particles, low-cost cloud banks and road puddle sheen.
+const rainCountMax=1200;let rainCount=420;
+const rainPositions=new Float32Array(rainCountMax*3);
+for(let i=0;i<rainCountMax;i++){rainPositions[i*3]=(Math.random()-.5)*150;rainPositions[i*3+1]=Math.random()*32;rainPositions[i*3+2]=(Math.random()-.5)*150;}
+const rainGeometry=new THREE.BufferGeometry();rainGeometry.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));rainGeometry.setDrawRange(0,rainCount);
+const rainMaterial=new THREE.PointsMaterial({color:0xbad9e8,size:.11,transparent:true,opacity:.72,depthWrite:false});
+const rain=new THREE.Points(rainGeometry,rainMaterial);rain.visible=false;scene.add(rain);
+const cloudGroup=new THREE.Group();scene.add(cloudGroup);
+for(let i=0;i<9;i++){const cloud=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshStandardMaterial({color:0x82909a,roughness:1,transparent:true,opacity:.34,depthWrite:false}));cloud.scale.set(9+Math.random()*8,1.5+Math.random()*1.8,5+Math.random()*5);cloud.position.set((Math.random()-.5)*230,25+Math.random()*9,(Math.random()-.5)*180);cloudGroup.add(cloud);}
+const puddleMaterial=new THREE.MeshPhysicalMaterial({color:0x344a55,roughness:.12,metalness:.22,transparent:true,opacity:0,clearcoat:.8,clearcoatRoughness:.08});
+const puddles=[];
+for(const [x,z,w,d] of [[0,0,16,2.8],[0,-62,12,2.5],[0,62,14,2.5],[-66,0,2.5,14],[66,0,2.5,14]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),puddleMaterial);p.rotation.x=-Math.PI/2;p.position.set(x,.075,z);scene.add(p);puddles.push(p);}
+function setWeather(mode){
+ weatherMode=mode;weatherStrength=mode==='rain'?0.65:mode==='storm'?1:0;
+ rain.visible=weatherStrength>0;cloudGroup.visible=mode!=='clear';
+ puddleMaterial.opacity=weatherStrength*.48;
+ rainMaterial.opacity=mode==='storm'?.9:.68;
+ scene.fog.density=mode==='fog'?.012:mode==='storm'?.006:mode==='cloudy'?.002:0;
+ if(mode==='fog'){scene.fog.near=18;scene.fog.far=105;}else{scene.fog.near=58;scene.fog.far=190;}
+ if(mode==='cloudy'||mode==='rain'||mode==='storm'){sun.intensity*=.72;cloudGroup.children.forEach(c=>c.material.opacity=mode==='storm'?.55:.36);}
+ weatherSelect.value=mode;
+}
+weatherSelect.onchange=()=>setWeather(weatherSelect.value);
 function sampleSky(time){let a=skyPalette[0],b=skyPalette[1];for(let i=0;i<skyPalette.length-1;i++){if(time>=skyPalette[i].t&&time<=skyPalette[i+1].t){a=skyPalette[i];b=skyPalette[i+1];break;}}const k=THREE.MathUtils.clamp((time-a.t)/(b.t-a.t),0,1);return{sky:new THREE.Color().lerpColors(a.sky,b.sky,k),fog:new THREE.Color().lerpColors(a.fog,b.fog,k),sun:THREE.MathUtils.lerp(a.sun,b.sun,k),hemi:THREE.MathUtils.lerp(a.hemi,b.hemi,k)};}
 let previous=performance.now();
 function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);composer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
-addEventListener('resize',resize);resize();
+addEventListener('resize',resize);resize();applyGraphicsQuality(graphicsQuality);
 function animate(now){requestAnimationFrame(animate);
 const dt=Math.min((now-previous)/1000,.05);previous=now;
 characterAnimationStates.forEach(a=>a.mixer.update(dt));
@@ -506,9 +553,17 @@ pedestrians.forEach((p,i)=>{
  if(!controller)p.traverse(o=>{if(o.isMesh&&o.userData.limb)o.rotation.x=ai.walking?Math.sin(now*.008+ai.phase)*.42:Math.sin(now*.0015+ai.phase)*.035;});
 });
 cars.forEach((c,i)=>{c.position.x+=dt*(i%2?2.2:-1.8);if(c.position.x>125)c.position.x=-125;if(c.position.x< -125)c.position.x=125;});
+// Wind, weather and atmosphere animation.
+windTrees.forEach((tree,i)=>{tree.rotation.z=Math.sin(now*.00055+i*1.7)*(.012+weatherStrength*.025);});
+cloudGroup.position.x=Math.sin(now*.000012)*7;
+if(weatherStrength>0){
+ const positions=rainGeometry.attributes.position.array;
+ for(let i=0;i<rainCount;i++){const j=i*3;positions[j+1]-=dt*(weatherMode==='storm'?27:18);positions[j]+=dt*(weatherMode==='storm'?2.2:.7);if(positions[j+1]<.1){positions[j+1]=28+Math.random()*5;positions[j]=(Math.random()-.5)*150;positions[j+2]=(Math.random()-.5)*150;}}
+ rainGeometry.attributes.position.needsUpdate=true;
+}
 const t=(state.hour+state.minute/60)/24;const lighting=sampleSky(t);
 sun.intensity=lighting.sun;sun.position.set(-35+Math.cos(t*Math.PI*2)*18,12+lighting.sun*18,28);
-scene.background.copy(lighting.sky);scene.fog.color.copy(lighting.fog);scene.fog.near=58;scene.fog.far=190;
+scene.background.copy(lighting.sky);scene.fog.color.copy(lighting.fog);if(weatherMode!=='fog'){scene.fog.near=weatherMode==='storm'?38:58;scene.fog.far=weatherMode==='storm'?125:190;}if(weatherMode==='cloudy'||weatherMode==='rain'||weatherMode==='storm')sun.intensity=lighting.sun*(weatherMode==='storm'?.42:.72);else sun.intensity=lighting.sun;
 const nightFactor=THREE.MathUtils.clamp((.34-lighting.sun)/.34,0,1);scene.traverse(o=>{if(o.userData.nightWindow&&o.material)o.material.opacity=nightFactor*.82;});
 scene.children.find(o=>o.isHemisphereLight).intensity=lighting.hemi;
 composer.render();}
