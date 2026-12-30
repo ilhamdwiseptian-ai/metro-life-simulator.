@@ -72,7 +72,20 @@ function streetlight(x,z){const g=new THREE.Group();scene.add(g);g.position.set(
 for(let x=-110;x<=110;x+=22){streetlight(x,11);streetlight(x,-11);}
 function car(x,z,color,rot=0){const g=new THREE.Group();scene.add(g);g.position.set(x,.15,z);g.rotation.y=rot;const body=material(color,.42,.25);cube(g,3.4,.75,1.65,0,.75,0,body);cube(g,1.8,.72,1.4,-.15,1.43,0,mats.darkGlass);for(const wx of [-1.1,1.1])for(const wz of [-.9,.9]){const wheel=add(g,new THREE.CylinderGeometry(.36,.36,.2,12),material('#202428'),[wx,.38,wz]);wheel.rotation.z=Math.PI/2;}cube(g,.55,.18,.08,1.75,.85,-.48,material('#f6e5b2'));return g;}
 const cars=[car(-22,.5,'#b84d42'),car(24,-2,'#d1d4d1'),car(-80,-62,'#486c86',Math.PI/2),car(82,62,'#c39a52',-Math.PI/2)];
-function person(color,x,z,scale=1){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);const skin=material('#b97d5d'),shirt=material(color),pants=material('#293744');add(g,new THREE.CapsuleGeometry(.34*scale,.78*scale,4,8),shirt,[0,1.42*scale,0]);add(g,new THREE.SphereGeometry(.29*scale,16,12),skin,[0,2.25*scale,0]);for(const s of [-1,1]){const leg=add(g,new THREE.CapsuleGeometry(.13*scale,.68*scale,3,7),pants,[s*.16*scale,.48*scale,0]);leg.userData.limb=true;leg.userData.arm=false;leg.rotation.x=.03;const arm=add(g,new THREE.CapsuleGeometry(.105*scale,.62*scale,3,7),shirt,[s*.42*scale,1.48*scale,0]);arm.userData.limb=true;arm.userData.arm=true;arm.rotation.z=s*.12;}return g;}
+function person(color,x,z,scale=1){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const skin=material('#b97d5d'),shirt=material(color),pants=material('#293744'),shoe=material('#171e22'),hair=material('#30251f');
+ add(g,new THREE.CapsuleGeometry(.34*scale,.78*scale,5,10),shirt,[0,1.42*scale,0]);
+ add(g,new THREE.SphereGeometry(.29*scale,20,16),skin,[0,2.25*scale,0]);
+ add(g,new THREE.SphereGeometry(.30*scale,16,10),hair,[0,2.43*scale,-.045*scale]).scale.set(1,.52,1);
+ for(const side of [-1,1]){
+  const eye=add(g,new THREE.SphereGeometry(.035*scale,8,8),shoe,[side*.105*scale,2.28*scale,.255*scale],false);
+  const leg=add(g,new THREE.CapsuleGeometry(.13*scale,.68*scale,4,8),pants,[side*.16*scale,.48*scale,0]);leg.userData.limb=true;leg.userData.arm=false;
+  add(g,new THREE.BoxGeometry(.24*scale,.13*scale,.38*scale),shoe,[side*.16*scale,.12*scale,.07*scale]);
+  const arm=add(g,new THREE.CapsuleGeometry(.105*scale,.62*scale,4,8),shirt,[side*.42*scale,1.48*scale,0]);arm.userData.limb=true;arm.userData.arm=true;arm.rotation.z=side*.12;
+ }
+ return g;
+}
 const avatar=person('#315e70',0,5,1);avatar.traverse(o=>{if(o.isMesh)o.castShadow=true;});
 const pedestrians=[person('#a85d48',-7,13,.88),person('#526d4b',13,-12,.9),person('#8b709b',-17,-12,.86),person('#c08a43',36,13,.9)];
 pedestrians.forEach((p,i)=>{p.userData.ai={target:new THREE.Vector3(p.position.x+8,0,p.position.z+5),walking:true,pause:0,speed:1.05+i*.12};});
@@ -84,18 +97,25 @@ loadGame();
 const keys=new Set();addEventListener('keydown',e=>keys.add(e.key.toLowerCase()));addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging&&e.target===renderer.domElement){cameraYaw-=(e.clientX-lastX)*.004;lastX=e.clientX;}});
 const joy=document.querySelector('.joystick');let joyPointer=null;
-joy.addEventListener('pointerdown',e=>{joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);setJoy(e);});
-joy.addEventListener('pointermove',e=>{if(joyPointer===e.pointerId)setJoy(e);});
+joy.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;joy.setPointerCapture(e.pointerId);setJoy(e);});
+joy.addEventListener('pointermove',e=>{if(joyPointer===e.pointerId){e.preventDefault();setJoy(e);}});
 function setJoy(e){
  const r=joy.getBoundingClientRect(),knob=joy.querySelector('span');
- const max=Math.max(12,Math.min(r.width,r.height)/2-knob.offsetWidth/2-5);
+ const max=Math.max(12,Math.min(r.width,r.height)/2-knob.offsetWidth/2-7);
  let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
- const len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max;}
- move.x=THREE.MathUtils.clamp(dx/max,-1,1);move.z=THREE.MathUtils.clamp(-dy/max,-1,1);
- if(Math.hypot(move.x,move.z)<.12)move={x:0,z:0};
- knob.style.transform=`translate(${dx}px,${dy}px)`;
+ const len=Math.hypot(dx,dy),clamped=Math.min(len,max);
+ if(len>0){dx=dx/len*clamped;dy=dy/len*clamped;}
+ const rawX=dx/max,rawForward=-dy/max;
+ const magnitude=Math.min(1,Math.hypot(rawX,rawForward));
+ const deadZone=.13;
+ const strength=magnitude<=deadZone?0:(magnitude-deadZone)/(1-deadZone);
+ const angle=Math.atan2(rawForward,rawX);
+ move.x=Math.cos(angle)*strength;
+ move.z=Math.sin(angle)*strength;
+ if(strength===0){move.x=0;move.z=0;}
+ knob.style.transform=`translate3d(${dx}px,${dy}px,0)`;
 }
-function resetJoy(){joyPointer=null;move={x:0,z:0};joy.querySelector('span').style.transform='translate(0px,0px)';}
+function resetJoy(){joyPointer=null;move={x:0,z:0};joy.querySelector('span').style.transform='translate3d(0,0,0)';}
 joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
 document.querySelector('#runBtn').onpointerdown=()=>run=true;document.querySelector('#runBtn').onpointerup=()=>run=false;document.querySelector('#runBtn').onpointerleave=()=>run=false;
 const toast=document.querySelector('#toast');let toastTimer;
