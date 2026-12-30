@@ -47,3 +47,11 @@ The latest improvement branch fixes joystick touch-action handling, adds a radia
 - The current low-poly procedural characters remain as a fallback if the asset host is unavailable or the archive cannot be parsed.
 - The pack is fetched at runtime (about 2.22 MB compressed), not embedded in the HTML bundle. The first GLB in the archive is selected, preferring a filename containing mannequin/character/human.
 - Device performance and the archive's internal GLB/clip layout still require validation on Android; no device test is claimed.
+
+## Stage 3 — modular GLB city buildings
+- Added three CC0 Kenney City Kit Commercial GLB building models (A, F, H) loaded through Three.js GLTFLoader.
+- Buildings are fitted to the existing city block footprints and varied by model choice and the existing building palette.
+- Existing procedural geometry remains as a fallback while GLB assets load or if the remote host is unavailable.
+- Added warm emissive-style window panels that fade in at night; shop signs remain part of the existing scene.
+- Source model license: CC0 1.0 (Kenney City Kit Commercial). Runtime models are fetched from Screenrove's GLB previews; for production, vendor these files into the repository to remove third-party hosting dependency.
+- Android performance, CORS availability, model appearance/scale, and night-window alignment still require validation. No device test is claimed.
