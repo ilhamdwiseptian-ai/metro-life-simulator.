@@ -155,7 +155,7 @@ Promise.all(buildingAssetPromises).then(templates=>{
    if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();if(o.material.color)o.material.color.multiply(new THREE.Color(color));o.material.roughness=Math.max(o.material.roughness??.7,.5);}}
   });
   const fallback=group.children.find(c=>c.type==='Group');if(fallback)group.remove(fallback);
-  group.add(model);group.userData.hasGLB=true;addBuildingDetail(THREE,group);
+  group.add(model);group.userData.hasGLB=true;\n  // Dense facade meshes are desktop-only; keep mobile draw calls and GPU memory bounded.\n  if(!matchMedia('(max-width: 900px)').matches){try{addBuildingDetail(THREE,group);}catch(error){console.warn('Optional facade details skipped:',error);}}
  });
  console.info('City GLB buildings loaded:',usable.length);
 });
