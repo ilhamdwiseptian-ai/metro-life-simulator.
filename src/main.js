@@ -183,11 +183,23 @@ function car(x,z,color,rot=0){
   add(g,new THREE.CylinderGeometry(.17,.17,.225,12),chrome,[wx,.38,wz]).rotation.z=Math.PI/2;
  }
  for(const side of [-1,1]){
-  cube(g,.12,.2,.08,1.79,.88,side*.48,material('#fff0c5'));
-  cube(g,.12,.18,.08,-1.79,.88,side*.48,material('#d84c3e'));
-  cube(g,.12,.16,.08,-1.2,.92,side*.89,material('#f4c66e'));
+  cube(g,.16,.2,.1,1.79,.88,side*.48,material('#fff4d5',.28,.1));
+  cube(g,.16,.18,.1,-1.79,.88,side*.48,material('#d84c3e',.3,.05));
+  cube(g,.12,.16,.1,-1.2,.92,side*.89,material('#f4c66e',.28,.1));
+  // Side mirrors and door handles.
+  cube(g,.22,.12,.2,.62,1.48,side*.82,body);
+  cube(g,.09,.08,.12,-.15,.94,side*.89,chrome);
  }
- cube(g,.85,.08,.12,0,.48,-.89,chrome);
+ // Front/rear bumpers, grille, registration plate and windshield details.
+ cube(g,3.25,.16,.16,1.82,.48,0,chrome);
+ cube(g,3.25,.16,.16,-1.82,.48,0,chrome);
+ cube(g,.92,.22,.055,1.835,.73,0,dark);
+ for(let gx=-.34;gx<=.34;gx+=.17)cube(g,.035,.18,.025,1.87,.73,gx,chrome);
+ cube(g,.72,.16,.055,1.86,.38,0,material('#dce4e3',.45));
+ cube(g,.72,.16,.055,-1.86,.38,0,material('#dce4e3',.45));
+ // Rear window and a subtle roof panel break.
+ cube(g,1.35,.48,.035,-1.18,1.43,0,mats.darkGlass);
+ cube(g,1.25,.045,1.12,-.12,1.81,0,chrome);
  return g;
 }
 const cars=[
@@ -490,7 +502,7 @@ function setWeather(mode){
 weatherSelect.onchange=()=>setWeather(weatherSelect.value);
 function sampleSky(time){let a=skyPalette[0],b=skyPalette[1];for(let i=0;i<skyPalette.length-1;i++){if(time>=skyPalette[i].t&&time<=skyPalette[i+1].t){a=skyPalette[i];b=skyPalette[i+1];break;}}const k=THREE.MathUtils.clamp((time-a.t)/(b.t-a.t),0,1);return{sky:new THREE.Color().lerpColors(a.sky,b.sky,k),fog:new THREE.Color().lerpColors(a.fog,b.fog,k),sun:THREE.MathUtils.lerp(a.sun,b.sun,k),hemi:THREE.MathUtils.lerp(a.hemi,b.hemi,k)};}
 let previous=performance.now();
-function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);composer.setSize(w,h);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));}
+function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);composer.setSize(w,h);}
 addEventListener('resize',resize);resize();applyGraphicsQuality(graphicsQuality);
 function animate(now){requestAnimationFrame(animate);
 const dt=Math.min((now-previous)/1000,.05);previous=now;
