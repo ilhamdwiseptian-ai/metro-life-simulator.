@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { ColorCorrectionShader } from 'three/addons/shaders/ColorCorrectionShader.js';
 import './style.css';
+import { addUrbanStreetDetails } from './urban-street-details.js';
 import { addBuildingDetail } from './city-detail.js';
 
 const app=document.querySelector('#app');
@@ -195,6 +196,7 @@ const cars=[
  car(5,-62,'#c5a05c',Math.PI/2),car(-5,62,'#6b657f',-Math.PI/2),car(105,.2,'#8c9b9c'),car(-112,-1.7,'#d2a56d')
 ];
 const streetProps=new THREE.Group();scene.add(streetProps);
+addUrbanStreetDetails(THREE,scene);
 const metal=material('#34464b',.55,.55),wood=material('#9a7652',.82),signWhite=material('#f0e8d5',.65);
 function bench(x,z,rot=0){
  const g=new THREE.Group();streetProps.add(g);g.position.set(x,.2,z);g.rotation.y=rot;
