@@ -7,6 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { ColorCorrectionShader } from 'three/addons/shaders/ColorCorrectionShader.js';
 import './style.css';
+import { addBuildingDetail } from './city-detail.js';
 
 const app=document.querySelector('#app');
 app.innerHTML=`<div id="game">
@@ -153,7 +154,7 @@ Promise.all(buildingAssetPromises).then(templates=>{
    if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();if(o.material.color)o.material.color.multiply(new THREE.Color(color));o.material.roughness=Math.max(o.material.roughness??.7,.5);}}
   });
   const fallback=group.children.find(c=>c.type==='Group');if(fallback)group.remove(fallback);
-  group.add(model);group.userData.hasGLB=true;
+  group.add(model);group.userData.hasGLB=true;addBuildingDetail(THREE,group);
  });
  console.info('City GLB buildings loaded:',usable.length);
 });
